@@ -1,0 +1,254 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Панель клиники</title>
+<style>
+  :root { --bg:#f5f7fa; --card:#fff; --text:#1d2733; --muted:#6b7785; --line:#e1e6ec; --accent:#1f7ae0;
+          --ok:#1f9d55; --ok-bg:#e7f6ee; --bad:#d64545; --bad-bg:#fdecec; --grey-bg:#eef0f3; }
+  * { box-sizing: border-box; }
+  body { margin:0; font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; background:var(--bg); color:var(--text); }
+  header { background:#1d2733; color:#fff; padding:14px 16px; display:flex; gap:16px; align-items:center; flex-wrap:wrap; }
+  header h1 { font-size:19px; margin:0; flex:1; }
+  nav button { background:transparent; color:#cfd6de; border:0; font:inherit; padding:6px 10px; cursor:pointer; border-radius:6px; }
+  nav button.active { background:#33404e; color:#fff; }
+  main { max-width:1100px; margin:0 auto; padding:16px; }
+  section { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:16px; margin-bottom:16px; }
+  h2 { font-size:17px; margin:0 0 12px; }
+  .filters, .formrow { display:flex; gap:10px; flex-wrap:wrap; align-items:end; }
+  .filters > div, .formrow > div { flex:1 1 150px; }
+  label { display:block; font-size:13px; color:var(--muted); margin-bottom:3px; }
+  input, select { width:100%; padding:8px; border:1px solid var(--line); border-radius:7px; font:inherit; background:#fff; }
+  button.btn { white-space:nowrap; padding:8px 14px; border-radius:7px; border:1px solid var(--line); background:#fff; font:inherit; cursor:pointer; }
+  button.primary { background:var(--accent); border-color:var(--accent); color:#fff; }
+  button.danger { color:var(--bad); }
+  .table-wrap { overflow-x:auto; }
+  table { width:100%; border-collapse:collapse; }
+  th, td { text-align:left; padding:8px; border-bottom:1px solid var(--line); vertical-align:top; }
+  th { font-size:12px; text-transform:uppercase; color:var(--muted); }
+  .badge { font-size:12px; padding:2px 8px; border-radius:20px; white-space:nowrap; }
+  .booked { background:var(--ok-bg); color:var(--ok); }
+  .cancelled { background:var(--bad-bg); color:var(--bad); }
+  .done { background:var(--grey-bg); color:var(--muted); }
+  .muted { color:var(--muted); }
+  .msg { margin-top:10px; }
+  .msg.error { color:var(--bad); }
+  .msg.ok { color:var(--ok); }
+  .stats { display:flex; gap:10px; flex-wrap:wrap; margin-bottom:12px; }
+  .stat { background:var(--grey-bg); border-radius:8px; padding:8px 14px; }
+  .stat b { font-size:20px; display:block; }
+  #login { max-width:360px; margin:60px auto; }
+  .hidden { display:none !important; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Панель клиники</h1>
+  <nav id="nav" class="hidden">
+    <button data-tab="appts" class="active">Записи</button>
+    <button data-tab="closures">Закрытые дни</button>
+    <button data-tab="doctors">Врачи</button>
+    <button id="logout">Выйти</button>
+  </nav>
+</header>
+
+<main>
+  <section id="login">
+    <h2>Вход для администратора</h2>
+    <form id="loginForm">
+      <label for="pwd">Пароль</label>
+      <input id="pwd" type="password" required autofocus>
+      <button class="btn primary" style="margin-top:12px">Войти</button>
+      <div id="loginMsg" class="msg error"></div>
+    </form>
+  </section>
+
+  <div id="tab-appts" class="tab hidden">
+    <section>
+      <div class="filters">
+        <div><label>Дата</label><input type="date" id="fDate"></div>
+        <div><label>Врач</label><select id="fDoctor"></select></div>
+        <div><label><input type="checkbox" id="fAll" style="width:auto"> показывать отменённые</label></div>
+        <div style="flex:0"><button class="btn" id="fToday">Сегодня</button></div>
+        <div style="flex:0"><button class="btn" id="fClear">Все даты</button></div>
+      </div>
+    </section>
+    <section>
+      <div class="stats" id="stats"></div>
+      <div class="table-wrap"><table>
+        <thead><tr><th>№</th><th>Дата / время</th><th>Врач</th><th>Пациент</th><th>Телефон</th><th>Комментарий</th><th>Статус</th><th></th></tr></thead>
+        <tbody id="appts"></tbody>
+      </table></div>
+    </section>
+  </div>
+
+  <div id="tab-closures" class="tab hidden">
+    <section>
+      <h2>Закрыть день или время для записи</h2>
+      <p class="muted">Праздник, отпуск врача, санитарный день, техперерыв. Пустое время — закрывается весь день; «Вся клиника» — для всех врачей.</p>
+      <form id="closureForm" class="formrow">
+        <div><label>Дата</label><input type="date" id="cDate" required></div>
+        <div><label>Врач</label><select id="cDoctor"></select></div>
+        <div><label>Время (необязательно)</label><input type="time" id="cTime"></div>
+        <div style="flex:2 1 220px"><label>Причина</label><input id="cReason" placeholder="Например: отпуск"></div>
+        <div style="flex:0"><button class="btn primary">Закрыть</button></div>
+      </form>
+      <div id="closureMsg" class="msg"></div>
+    </section>
+    <section>
+      <h2>Предстоящие закрытия</h2>
+      <div class="table-wrap"><table>
+        <thead><tr><th>Дата</th><th>Время</th><th>Врач</th><th>Причина</th><th></th></tr></thead>
+        <tbody id="closures"></tbody>
+      </table></div>
+    </section>
+  </div>
+
+  <div id="tab-doctors" class="tab hidden">
+    <section>
+      <h2>Добавить врача</h2>
+      <form id="doctorForm" class="formrow">
+        <div style="flex:2 1 220px"><label>ФИО</label><input id="dName" required></div>
+        <div><label>Специальность</label><input id="dSpec" required></div>
+        <div><label>Приём, мин</label><input id="dSlot" type="number" min="5" max="240" value="30" required></div>
+        <div><label>С</label><input id="dStart" type="time" value="09:00" required></div>
+        <div><label>До</label><input id="dEnd" type="time" value="18:00" required></div>
+        <div><label>Рабочие дни (1=Пн…7=Вс)</label><input id="dDays" value="1,2,3,4,5" required></div>
+        <div style="flex:0"><button class="btn primary">Добавить</button></div>
+      </form>
+      <div id="doctorMsg" class="msg"></div>
+    </section>
+    <section>
+      <div class="table-wrap"><table>
+        <thead><tr><th>Врач</th><th>Специальность</th><th>Часы</th><th>Дни</th><th>Приём</th><th>Статус</th><th></th></tr></thead>
+        <tbody id="doctors"></tbody>
+      </table></div>
+    </section>
+  </div>
+</main>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+const row = (...cells) => { const tr = el("tr"); for (const c of cells) { const td = el("td"); c instanceof Node ? td.append(c) : td.textContent = c ?? ""; tr.append(td); } return tr; };
+const WD = ["", "Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Вс"];
+const STATUS = { booked: "записан", cancelled: "отменена", done: "принят" };
+const today = () => new Date().toLocaleDateString("sv");  // YYYY-MM-DD в локальной зоне
+let token = sessionStorage.getItem("adminToken") || "";
+let doctors = [];
+
+async function api(path, opts = {}) {
+  const r = await fetch(path, { ...opts, headers: { "Content-Type": "application/json", "X-Admin-Token": token } });
+  const data = await r.json().catch(() => ({}));
+  if (r.status === 401) { logout(); throw new Error(data.error); }
+  if (!r.ok) throw new Error(data.error || "Ошибка сервера");
+  return data;
+}
+const post = (path, body) => api(path, { method: "POST", body: JSON.stringify(body || {}) });
+const fmtDate = (iso) => new Date(iso + "T00:00").toLocaleDateString("ru-RU", { day: "numeric", month: "short", weekday: "short" });
+const showMsg = (id, text, ok) => { const m = $(id); m.className = "msg " + (ok ? "ok" : "error"); m.textContent = text; };
+const btn = (text, cls, fn) => { const b = el("button", "btn " + (cls || ""), text); b.onclick = fn; return b; };
+
+function logout() { token = ""; sessionStorage.removeItem("adminToken"); $("nav").classList.add("hidden");
+  document.querySelectorAll(".tab").forEach(t => t.classList.add("hidden")); $("login").classList.remove("hidden"); }
+
+$("loginForm").onsubmit = async (e) => {
+  e.preventDefault(); token = $("pwd").value;
+  try { await api("/api/admin/check"); sessionStorage.setItem("adminToken", token); start(); }
+  catch { $("loginMsg").textContent = "Неверный пароль"; }
+};
+$("logout").onclick = logout;
+
+document.querySelectorAll("nav [data-tab]").forEach(b => b.onclick = () => showTab(b.dataset.tab));
+function showTab(name) {
+  document.querySelectorAll("nav [data-tab]").forEach(b => b.classList.toggle("active", b.dataset.tab === name));
+  document.querySelectorAll(".tab").forEach(t => t.classList.toggle("hidden", t.id !== "tab-" + name));
+  ({ appts: loadAppts, closures: loadClosures, doctors: loadDoctors })[name]();
+}
+
+async function refreshDoctorSelects() {
+  doctors = await api("/api/admin/doctors");
+  const fill = (sel, firstLabel) => { const v = sel.value; sel.replaceChildren(new Option(firstLabel, ""));
+    doctors.forEach(d => sel.append(new Option(`${d.name} (${d.specialty})`, d.id))); sel.value = v; };
+  fill($("fDoctor"), "Все врачи"); fill($("cDoctor"), "Вся клиника");
+}
+
+// ---------- Записи
+async function loadAppts() {
+  const p = new URLSearchParams();
+  if ($("fDate").value) p.set("date", $("fDate").value);
+  if ($("fDoctor").value) p.set("doctor_id", $("fDoctor").value);
+  if ($("fAll").checked) p.set("all", "1");
+  const list = await api("/api/admin/appointments?" + p);
+  const count = (s) => list.filter(a => a.status === s).length;
+  $("stats").replaceChildren(...[["Всего", list.length], ["Записаны", count("booked")], ["Приняты", count("done")], ["Отменены", count("cancelled")]]
+    .map(([t, n]) => { const s = el("div", "stat"); s.append(el("b", null, n), t); return s; }));
+  const tbody = $("appts"); tbody.replaceChildren();
+  if (!list.length) tbody.append(row(el("span", "muted", "Записей нет")));
+  for (const a of list) {
+    const actions = el("div");
+    if (a.status === "booked") {
+      actions.style.whiteSpace = "nowrap";
+      actions.append(btn("Принят", "", async () => { await post(`/api/admin/appointments/${a.id}/done`); loadAppts(); }), " ",
+        btn("Отменить", "danger", async () => { if (confirm(`Отменить запись № ${a.id} (${a.patient_name})?`)) { await post(`/api/admin/appointments/${a.id}/cancel`); loadAppts(); } }));
+    }
+    const phone = el("a", null, a.phone); phone.href = "tel:" + a.phone;
+    tbody.append(row(a.id, `${fmtDate(a.date)}, ${a.time}`, `${a.doctor_name} · ${a.specialty}`,
+      a.patient_name, phone, a.comment, el("span", "badge " + a.status, STATUS[a.status]), actions));
+  }
+}
+["fDate", "fDoctor", "fAll"].forEach(id => $(id).onchange = loadAppts);
+$("fToday").onclick = () => { $("fDate").value = today(); loadAppts(); };
+$("fClear").onclick = () => { $("fDate").value = ""; loadAppts(); };
+
+// ---------- Закрытия
+async function loadClosures() {
+  const list = await api("/api/admin/closures");
+  const tbody = $("closures"); tbody.replaceChildren();
+  if (!list.length) tbody.append(row(el("span", "muted", "Нет закрытых дней")));
+  for (const c of list) tbody.append(row(fmtDate(c.date), c.time || "весь день", c.doctor_name || "вся клиника", c.reason,
+    btn("Открыть снова", "danger", async () => { await api(`/api/admin/closures/${c.id}`, { method: "DELETE" }); loadClosures(); })));
+}
+$("closureForm").onsubmit = async (e) => {
+  e.preventDefault();
+  try {
+    const r = await post("/api/admin/closures", { date: $("cDate").value, doctor_id: $("cDoctor").value || null,
+      time: $("cTime").value || null, reason: $("cReason").value });
+    showMsg("closureMsg", r.affected_appointments
+      ? `Закрыто. Внимание: на это время уже есть активных записей — ${r.affected_appointments}. Свяжитесь с пациентами (вкладка «Записи»).`
+      : "Закрыто.", !r.affected_appointments);
+    $("cTime").value = ""; $("cReason").value = ""; loadClosures();
+  } catch (err) { showMsg("closureMsg", err.message); }
+};
+
+// ---------- Врачи
+async function loadDoctors() {
+  await refreshDoctorSelects();
+  const tbody = $("doctors"); tbody.replaceChildren();
+  for (const d of doctors) {
+    const days = d.work_days.split(",").map(n => WD[n]).join(", ");
+    tbody.append(row(d.name, d.specialty, `${d.work_start}–${d.work_end}`, days, `${d.slot_minutes} мин`,
+      el("span", "badge " + (d.active ? "booked" : "cancelled"), d.active ? "ведёт приём" : "скрыт"),
+      btn(d.active ? "Скрыть" : "Вернуть", d.active ? "danger" : "", async () => {
+        await post(`/api/admin/doctors/${d.id}/${d.active ? "deactivate" : "activate"}`); loadDoctors(); })));
+  }
+}
+$("doctorForm").onsubmit = async (e) => {
+  e.preventDefault();
+  try {
+    await post("/api/admin/doctors", { name: $("dName").value, specialty: $("dSpec").value, slot_minutes: $("dSlot").value,
+      work_start: $("dStart").value, work_end: $("dEnd").value, work_days: $("dDays").value });
+    showMsg("doctorMsg", "Врач добавлен.", true); $("dName").value = ""; $("dSpec").value = ""; loadDoctors();
+  } catch (err) { showMsg("doctorMsg", err.message); }
+};
+
+async function start() {
+  $("login").classList.add("hidden"); $("nav").classList.remove("hidden");
+  $("fDate").value = today(); $("cDate").value = today();
+  await refreshDoctorSelects(); showTab("appts");
+}
+if (token) api("/api/admin/check").then(start).catch(logout);
+</script>
+</body>
+</html>
