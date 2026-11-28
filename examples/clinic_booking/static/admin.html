@@ -6,49 +6,77 @@
 <title>Панель клиники</title>
 <style>
   :root { --bg:#f5f7fa; --card:#fff; --text:#1d2733; --muted:#6b7785; --line:#e1e6ec; --accent:#1f7ae0;
-          --ok:#1f9d55; --ok-bg:#e7f6ee; --bad:#d64545; --bad-bg:#fdecec; --grey-bg:#eef0f3; }
+          --ok:#1f9d55; --ok-bg:#e7f6ee; --bad:#d64545; --bad-bg:#fdecec; --grey-bg:#eef0f3; --warn:#a86400; --warn-bg:#fff4e0; }
   * { box-sizing: border-box; }
   body { margin:0; font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; background:var(--bg); color:var(--text); }
-  header { background:#1d2733; color:#fff; padding:14px 16px; display:flex; gap:16px; align-items:center; flex-wrap:wrap; }
-  header h1 { font-size:19px; margin:0; flex:1; }
+  header { background:#1d2733; color:#fff; padding:12px 16px; display:flex; gap:12px; align-items:center; flex-wrap:wrap; }
+  header h1 { font-size:18px; margin:0; flex:1; min-width:180px; }
+  nav { display:flex; flex-wrap:wrap; gap:2px; }
   nav button { background:transparent; color:#cfd6de; border:0; font:inherit; padding:6px 10px; cursor:pointer; border-radius:6px; }
   nav button.active { background:#33404e; color:#fff; }
-  main { max-width:1100px; margin:0 auto; padding:16px; }
+  main { max-width:1200px; margin:0 auto; padding:16px; }
   section { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:16px; margin-bottom:16px; }
   h2 { font-size:17px; margin:0 0 12px; }
+  h3 { font-size:15px; margin:16px 0 8px; }
   .filters, .formrow { display:flex; gap:10px; flex-wrap:wrap; align-items:end; }
   .filters > div, .formrow > div { flex:1 1 150px; }
+  .formrow > div.wide { flex:2 1 240px; }
+  .formrow > div.tight, .filters > div.tight { flex:0 0 auto; }
   label { display:block; font-size:13px; color:var(--muted); margin-bottom:3px; }
-  input, select { width:100%; padding:8px; border:1px solid var(--line); border-radius:7px; font:inherit; background:#fff; }
-  button.btn { white-space:nowrap; padding:8px 14px; border-radius:7px; border:1px solid var(--line); background:#fff; font:inherit; cursor:pointer; }
+  label.inline { display:flex; gap:6px; align-items:center; color:var(--text); }
+  label.inline input { width:auto; }
+  input, select, textarea { width:100%; padding:8px; border:1px solid var(--line); border-radius:7px; font:inherit; background:#fff; }
+  button.btn, a.btn { white-space:nowrap; padding:8px 14px; border-radius:7px; border:1px solid var(--line); background:#fff;
+             font:inherit; cursor:pointer; color:var(--text); text-decoration:none; display:inline-block; }
+  button.sm { padding:4px 9px; font-size:13px; }
   button.primary { background:var(--accent); border-color:var(--accent); color:#fff; }
   button.danger { color:var(--bad); }
   .table-wrap { overflow-x:auto; }
   table { width:100%; border-collapse:collapse; }
   th, td { text-align:left; padding:8px; border-bottom:1px solid var(--line); vertical-align:top; }
   th { font-size:12px; text-transform:uppercase; color:var(--muted); }
+  tr.past td { color:var(--muted); }
   .badge { font-size:12px; padding:2px 8px; border-radius:20px; white-space:nowrap; }
   .booked { background:var(--ok-bg); color:var(--ok); }
   .cancelled { background:var(--bad-bg); color:var(--bad); }
   .done { background:var(--grey-bg); color:var(--muted); }
+  .no_show { background:var(--warn-bg); color:var(--warn); }
+  .src { font-size:11px; color:var(--muted); display:block; }
   .muted { color:var(--muted); }
+  .link { text-align:left; color:var(--accent); cursor:pointer; text-decoration:underline; background:none; border:0; padding:0; font:inherit; }
   .msg { margin-top:10px; }
   .msg.error { color:var(--bad); }
   .msg.ok { color:var(--ok); }
+  .warn-box { background:var(--warn-bg); color:var(--warn); border-radius:8px; padding:10px 12px; margin-bottom:16px; }
   .stats { display:flex; gap:10px; flex-wrap:wrap; margin-bottom:12px; }
-  .stat { background:var(--grey-bg); border-radius:8px; padding:8px 14px; }
+  .stat { background:var(--grey-bg); border-radius:8px; padding:8px 14px; min-width:110px; }
   .stat b { font-size:20px; display:block; }
+  .actions { display:flex; gap:4px; flex-wrap:wrap; }
   #login { max-width:360px; margin:60px auto; }
+  dialog { border:0; border-radius:12px; padding:20px; width:min(560px, calc(100vw - 32px)); box-shadow:0 10px 40px rgba(0,0,0,.25); }
+  dialog::backdrop { background:rgba(20,30,40,.45); }
+  dialog h2 { margin-top:0; }
+  .dlg-actions { display:flex; gap:8px; justify-content:flex-end; margin-top:16px; }
+  pre.code { background:var(--grey-bg); padding:10px; border-radius:8px; white-space:pre-wrap; word-break:break-all; font-size:13px; }
+  .pill { display:inline-block; padding:2px 10px; border-radius:20px; font-size:13px; margin-right:6px; }
   .hidden { display:none !important; }
+  .print-title { display:none; }
+  @media print {
+    header, .no-print, .filters, .stats, .actions-col { display:none !important; }
+    body { background:#fff; } section { border:0; padding:0; }
+    .print-title { display:block; }
+  }
 </style>
 </head>
 <body>
 <header>
-  <h1>Панель клиники</h1>
+  <h1 id="title">Панель клиники</h1>
   <nav id="nav" class="hidden">
     <button data-tab="appts" class="active">Записи</button>
+    <button data-tab="stats">Статистика</button>
     <button data-tab="closures">Закрытые дни</button>
     <button data-tab="doctors">Врачи</button>
+    <button data-tab="settings">Настройки</button>
     <button id="logout">Выйти</button>
   </nav>
 </header>
@@ -64,25 +92,56 @@
     </form>
   </section>
 
+  <div id="pwdWarn" class="warn-box hidden">Используется пароль по умолчанию «admin». Перед работой с пациентами задайте свой пароль: переменная ADMIN_PASSWORD при запуске сервера.</div>
+
+  <!-- ============ Записи ============ -->
   <div id="tab-appts" class="tab hidden">
-    <section>
+    <section class="no-print">
       <div class="filters">
         <div><label>Дата</label><input type="date" id="fDate"></div>
         <div><label>Врач</label><select id="fDoctor"></select></div>
-        <div><label><input type="checkbox" id="fAll" style="width:auto"> показывать отменённые</label></div>
-        <div style="flex:0"><button class="btn" id="fToday">Сегодня</button></div>
-        <div style="flex:0"><button class="btn" id="fClear">Все даты</button></div>
+        <div><label>Поиск: имя или телефон</label><input id="fQuery" placeholder="Иванов или 9991234567"></div>
+        <div class="tight"><label class="inline"><input type="checkbox" id="fAll"> отменённые</label></div>
+      </div>
+      <div class="filters" style="margin-top:10px">
+        <div class="tight"><button class="btn" id="fPrev">◀</button></div>
+        <div class="tight"><button class="btn" id="fToday">Сегодня</button></div>
+        <div class="tight"><button class="btn" id="fNext">▶</button></div>
+        <div class="tight"><button class="btn" id="fClear">Все даты</button></div>
+        <div style="flex:1"></div>
+        <div class="tight"><button class="btn" onclick="window.print()">Печать</button></div>
+        <div class="tight"><button class="btn primary" id="newAppt">+ Записать пациента</button></div>
       </div>
     </section>
     <section>
+      <h2 class="print-title" id="printTitle"></h2>
       <div class="stats" id="stats"></div>
       <div class="table-wrap"><table>
-        <thead><tr><th>№</th><th>Дата / время</th><th>Врач</th><th>Пациент</th><th>Телефон</th><th>Комментарий</th><th>Статус</th><th></th></tr></thead>
+        <thead><tr><th>№</th><th>Дата / время</th><th>Врач</th><th>Пациент</th><th>Телефон</th><th>Комментарий</th><th>Статус</th><th class="actions-col"></th></tr></thead>
         <tbody id="appts"></tbody>
       </table></div>
     </section>
   </div>
 
+  <!-- ============ Статистика ============ -->
+  <div id="tab-stats" class="tab hidden">
+    <section>
+      <div class="filters">
+        <div><label>С</label><input type="date" id="sFrom"></div>
+        <div><label>По</label><input type="date" id="sTo"></div>
+        <div class="tight"><button class="btn" id="sMonth">Этот месяц</button></div>
+        <div class="tight"><button class="btn" id="sPrevMonth">Прошлый месяц</button></div>
+        <div class="tight"><button class="btn primary" id="sExport">Скачать для Excel (CSV)</button></div>
+      </div>
+    </section>
+    <section>
+      <div class="stats" id="statCards"></div>
+      <p class="muted">Выручка считается по записям со статусом «принят» и текущей стоимости приёма врача.
+        Процент неявок помогает понять, нужны ли напоминания или предоплата.</p>
+    </section>
+  </div>
+
+  <!-- ============ Закрытые дни ============ -->
   <div id="tab-closures" class="tab hidden">
     <section>
       <h2>Закрыть день или время для записи</h2>
@@ -91,8 +150,8 @@
         <div><label>Дата</label><input type="date" id="cDate" required></div>
         <div><label>Врач</label><select id="cDoctor"></select></div>
         <div><label>Время (необязательно)</label><input type="time" id="cTime"></div>
-        <div style="flex:2 1 220px"><label>Причина</label><input id="cReason" placeholder="Например: отпуск"></div>
-        <div style="flex:0"><button class="btn primary">Закрыть</button></div>
+        <div class="wide"><label>Причина</label><input id="cReason" placeholder="Например: отпуск"></div>
+        <div class="tight"><button class="btn primary">Закрыть</button></div>
       </form>
       <div id="closureMsg" class="msg"></div>
     </section>
@@ -105,36 +164,141 @@
     </section>
   </div>
 
+  <!-- ============ Врачи ============ -->
   <div id="tab-doctors" class="tab hidden">
     <section>
-      <h2>Добавить врача</h2>
-      <form id="doctorForm" class="formrow">
-        <div style="flex:2 1 220px"><label>ФИО</label><input id="dName" required></div>
-        <div><label>Специальность</label><input id="dSpec" required></div>
-        <div><label>Приём, мин</label><input id="dSlot" type="number" min="5" max="240" value="30" required></div>
-        <div><label>С</label><input id="dStart" type="time" value="09:00" required></div>
-        <div><label>До</label><input id="dEnd" type="time" value="18:00" required></div>
-        <div><label>Рабочие дни (1=Пн…7=Вс)</label><input id="dDays" value="1,2,3,4,5" required></div>
-        <div style="flex:0"><button class="btn primary">Добавить</button></div>
+      <h2 id="doctorFormTitle">Добавить врача</h2>
+      <form id="doctorForm">
+        <div class="formrow">
+          <div class="wide"><label>ФИО</label><input id="dName" required></div>
+          <div><label>Специальность</label><input id="dSpec" required></div>
+          <div><label>Стоимость, ₽</label><input id="dPrice" type="number" min="0" value="0"></div>
+          <div><label>Приём, мин</label><input id="dSlot" type="number" min="5" max="240" value="30" required></div>
+        </div>
+        <div class="formrow" style="margin-top:10px">
+          <div><label>Приём с</label><input id="dStart" type="time" value="09:00" required></div>
+          <div><label>до</label><input id="dEnd" type="time" value="18:00" required></div>
+          <div><label>Перерыв с</label><input id="dBreakStart" type="time"></div>
+          <div><label>до</label><input id="dBreakEnd" type="time"></div>
+        </div>
+        <div style="margin-top:10px"><label>Рабочие дни</label>
+          <div id="dDays" style="display:flex;gap:12px;flex-wrap:wrap"></div></div>
+        <div style="margin-top:10px"><label>Описание для пациентов (необязательно)</label>
+          <input id="dDesc" maxlength="300" placeholder="Например: первичный приём, справки"></div>
+        <div style="margin-top:12px;display:flex;gap:8px">
+          <button class="btn primary" id="dSubmit">Добавить</button>
+          <button class="btn hidden" type="button" id="dCancelEdit">Отмена</button>
+        </div>
       </form>
       <div id="doctorMsg" class="msg"></div>
     </section>
     <section>
       <div class="table-wrap"><table>
-        <thead><tr><th>Врач</th><th>Специальность</th><th>Часы</th><th>Дни</th><th>Приём</th><th>Статус</th><th></th></tr></thead>
+        <thead><tr><th>Врач</th><th>Специальность</th><th>Часы</th><th>Перерыв</th><th>Дни</th><th>Приём</th><th>Цена</th><th>Статус</th><th></th></tr></thead>
         <tbody id="doctors"></tbody>
       </table></div>
     </section>
   </div>
+
+  <!-- ============ Настройки ============ -->
+  <div id="tab-settings" class="tab hidden">
+    <section>
+      <h2>Клиника</h2>
+      <form id="settingsForm">
+        <div class="formrow">
+          <div class="wide"><label>Название</label><input id="s_clinic_name" required></div>
+          <div><label>Телефон</label><input id="s_clinic_phone"></div>
+        </div>
+        <div class="formrow" style="margin-top:10px">
+          <div class="wide"><label>Адрес</label><input id="s_clinic_address"></div>
+          <div class="wide"><label>Ссылка на политику обработки ПДн</label><input id="s_privacy_url" placeholder="https://"></div>
+        </div>
+        <h3>Правила записи</h3>
+        <div class="formrow">
+          <div><label>Запись открыта вперёд, дней</label><input id="s_booking_horizon_days" type="number" min="1" max="365"></div>
+          <div><label>Онлайн-запись не позже чем за, мин</label><input id="s_min_lead_minutes" type="number" min="0"></div>
+          <div><label>Макс. активных записей на телефон</label><input id="s_max_active_per_phone" type="number" min="1" max="50"></div>
+        </div>
+        <h3>Уведомления</h3>
+        <div class="formrow">
+          <div><label>SMS-напоминание пациенту за, часов (0 — выкл.)</label><input id="s_reminder_hours" type="number" min="0" max="168"></div>
+          <div><label>Список на завтра персоналу в, час</label><input id="s_digest_hour" type="number" min="0" max="23"></div>
+        </div>
+        <button class="btn primary" style="margin-top:12px">Сохранить</button>
+        <div id="settingsMsg" class="msg"></div>
+      </form>
+    </section>
+    <section>
+      <h2>Каналы уведомлений</h2>
+      <div id="notifStatus"></div>
+      <p class="muted">Telegram: о каждой новой записи, отмене и переносе, плюс вечерний список на завтра.
+        Подключается переменными TELEGRAM_BOT_TOKEN и TELEGRAM_CHAT_ID. SMS-напоминания пациентам —
+        через SMS_WEBHOOK_URL (подробности в README).</p>
+      <button class="btn" id="testNotif">Отправить тестовое уведомление</button>
+      <div id="notifMsg" class="msg"></div>
+    </section>
+    <section>
+      <h2>Запись на сайте клиники</h2>
+      <p class="muted">Вставьте этот код на страницу сайта — форма записи появится прямо в ней.
+        Чтобы открыть запись сразу к конкретному врачу, добавьте к адресу <code>&amp;doctor=ID</code> (ID — в таблице врачей).</p>
+      <pre class="code" id="embedCode"></pre>
+      <p class="muted">Прямая ссылка для соцсетей и мессенджеров: <a id="directLink" target="_blank"></a></p>
+    </section>
+  </div>
 </main>
+
+<!-- Новая запись -->
+<dialog id="dlgNew">
+  <h2>Записать пациента</h2>
+  <form id="newForm">
+    <div class="formrow">
+      <div><label>Врач</label><select id="nDoctor" required></select></div>
+      <div><label>Дата</label><input type="date" id="nDate" required></div>
+      <div><label>Время</label><select id="nTime" required></select></div>
+    </div>
+    <div class="formrow" style="margin-top:10px">
+      <div><label>ФИО</label><input id="nName" required></div>
+      <div><label>Телефон</label><input id="nPhone" type="tel" required></div>
+    </div>
+    <div style="margin-top:10px"><label>Комментарий</label><input id="nComment"></div>
+    <label class="inline" style="margin-top:10px"><input type="checkbox" id="nConsent"> пациент дал согласие на обработку ПДн</label>
+    <div id="newMsg" class="msg error"></div>
+    <div class="dlg-actions"><button type="button" class="btn" data-close>Отмена</button><button class="btn primary">Записать</button></div>
+  </form>
+</dialog>
+
+<!-- Перенос -->
+<dialog id="dlgMove">
+  <h2>Перенести запись</h2>
+  <p id="moveInfo"></p>
+  <form id="moveForm">
+    <div class="formrow">
+      <div><label>Новая дата</label><input type="date" id="mDate" required></div>
+      <div><label>Время</label><select id="mTime" required></select></div>
+    </div>
+    <div id="moveMsg" class="msg error"></div>
+    <div class="dlg-actions"><button type="button" class="btn" data-close>Отмена</button><button class="btn primary">Перенести</button></div>
+  </form>
+</dialog>
+
+<!-- История пациента -->
+<dialog id="dlgHistory">
+  <h2 id="histTitle">История пациента</h2>
+  <div id="histStats"></div>
+  <div class="table-wrap" style="max-height:50vh;overflow:auto"><table>
+    <thead><tr><th>Дата</th><th>Врач</th><th>Статус</th></tr></thead><tbody id="histRows"></tbody></table></div>
+  <div class="dlg-actions"><button type="button" class="btn" data-close>Закрыть</button></div>
+</dialog>
 
 <script>
 const $ = (id) => document.getElementById(id);
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
 const row = (...cells) => { const tr = el("tr"); for (const c of cells) { const td = el("td"); c instanceof Node ? td.append(c) : td.textContent = c ?? ""; tr.append(td); } return tr; };
 const WD = ["", "Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Вс"];
-const STATUS = { booked: "записан", cancelled: "отменена", done: "принят" };
-const today = () => new Date().toLocaleDateString("sv");  // YYYY-MM-DD в локальной зоне
+const STATUS = { booked: "записан", cancelled: "отменена", done: "принят", no_show: "не пришёл" };
+const iso = (d) => d.toLocaleDateString("sv");  // YYYY-MM-DD в локальной зоне
+const today = () => iso(new Date());
+const rub = (n) => `${Number(n || 0).toLocaleString("ru-RU")} ₽`;
 let token = sessionStorage.getItem("adminToken") || "";
 let doctors = [];
 
@@ -146,17 +310,19 @@ async function api(path, opts = {}) {
   return data;
 }
 const post = (path, body) => api(path, { method: "POST", body: JSON.stringify(body || {}) });
-const fmtDate = (iso) => new Date(iso + "T00:00").toLocaleDateString("ru-RU", { day: "numeric", month: "short", weekday: "short" });
+const fmtDate = (d) => new Date(d + "T00:00").toLocaleDateString("ru-RU", { day: "numeric", month: "short", weekday: "short" });
 const showMsg = (id, text, ok) => { const m = $(id); m.className = "msg " + (ok ? "ok" : "error"); m.textContent = text; };
-const btn = (text, cls, fn) => { const b = el("button", "btn " + (cls || ""), text); b.onclick = fn; return b; };
+const btn = (text, cls, fn) => { const b = el("button", "btn sm " + (cls || ""), text); b.onclick = fn; return b; };
+const guard = (fn) => async (...a) => { try { await fn(...a); } catch (e) { alert(e.message); } };
+document.querySelectorAll("dialog [data-close]").forEach(b => b.onclick = () => b.closest("dialog").close());
 
-function logout() { token = ""; sessionStorage.removeItem("adminToken"); $("nav").classList.add("hidden");
+// ---------- Вход
+function logout() { token = ""; sessionStorage.removeItem("adminToken"); $("nav").classList.add("hidden"); $("pwdWarn").classList.add("hidden");
   document.querySelectorAll(".tab").forEach(t => t.classList.add("hidden")); $("login").classList.remove("hidden"); }
-
 $("loginForm").onsubmit = async (e) => {
   e.preventDefault(); token = $("pwd").value;
-  try { await api("/api/admin/check"); sessionStorage.setItem("adminToken", token); start(); }
-  catch { $("loginMsg").textContent = "Неверный пароль"; }
+  try { const r = await api("/api/admin/check"); sessionStorage.setItem("adminToken", token); start(r); }
+  catch (err) { $("loginMsg").textContent = err.message || "Неверный пароль"; }
 };
 $("logout").onclick = logout;
 
@@ -164,14 +330,16 @@ document.querySelectorAll("nav [data-tab]").forEach(b => b.onclick = () => showT
 function showTab(name) {
   document.querySelectorAll("nav [data-tab]").forEach(b => b.classList.toggle("active", b.dataset.tab === name));
   document.querySelectorAll(".tab").forEach(t => t.classList.toggle("hidden", t.id !== "tab-" + name));
-  ({ appts: loadAppts, closures: loadClosures, doctors: loadDoctors })[name]();
+  ({ appts: loadAppts, stats: loadStats, closures: loadClosures, doctors: loadDoctors, settings: loadSettings })[name]();
 }
 
-async function refreshDoctorSelects() {
+async function refreshDoctors() {
   doctors = await api("/api/admin/doctors");
-  const fill = (sel, firstLabel) => { const v = sel.value; sel.replaceChildren(new Option(firstLabel, ""));
-    doctors.forEach(d => sel.append(new Option(`${d.name} (${d.specialty})`, d.id))); sel.value = v; };
-  fill($("fDoctor"), "Все врачи"); fill($("cDoctor"), "Вся клиника");
+  const fill = (sel, firstLabel, onlyActive) => { const v = sel.value; sel.replaceChildren();
+    if (firstLabel) sel.append(new Option(firstLabel, ""));
+    doctors.filter(d => !onlyActive || d.active).forEach(d => sel.append(new Option(`${d.name} (${d.specialty})`, d.id)));
+    if ([...sel.options].some(o => o.value === v)) sel.value = v; };
+  fill($("fDoctor"), "Все врачи"); fill($("cDoctor"), "Вся клиника"); fill($("nDoctor"), null, true);
 }
 
 // ---------- Записи
@@ -180,27 +348,127 @@ async function loadAppts() {
   if ($("fDate").value) p.set("date", $("fDate").value);
   if ($("fDoctor").value) p.set("doctor_id", $("fDoctor").value);
   if ($("fAll").checked) p.set("all", "1");
+  if ($("fQuery").value.trim()) p.set("q", $("fQuery").value.trim());
   const list = await api("/api/admin/appointments?" + p);
+  const docName = $("fDoctor").selectedOptions[0]?.text;
+  $("printTitle").textContent = `Записи ${$("fDate").value ? "на " + fmtDate($("fDate").value) : ""} ${$("fDoctor").value ? "— " + docName : ""}`;
   const count = (s) => list.filter(a => a.status === s).length;
-  $("stats").replaceChildren(...[["Всего", list.length], ["Записаны", count("booked")], ["Приняты", count("done")], ["Отменены", count("cancelled")]]
+  $("stats").replaceChildren(...[["Всего", list.length], ["Записаны", count("booked")], ["Приняты", count("done")], ["Не пришли", count("no_show")], ["Отменены", count("cancelled")]]
     .map(([t, n]) => { const s = el("div", "stat"); s.append(el("b", null, n), t); return s; }));
   const tbody = $("appts"); tbody.replaceChildren();
   if (!list.length) tbody.append(row(el("span", "muted", "Записей нет")));
+  const now = new Date();
   for (const a of list) {
-    const actions = el("div");
+    const isPast = new Date(`${a.date}T${a.time}`) < now;
+    const actions = el("div", "actions");
     if (a.status === "booked") {
-      actions.style.whiteSpace = "nowrap";
-      actions.append(btn("Принят", "", async () => { await post(`/api/admin/appointments/${a.id}/done`); loadAppts(); }), " ",
-        btn("Отменить", "danger", async () => { if (confirm(`Отменить запись № ${a.id} (${a.patient_name})?`)) { await post(`/api/admin/appointments/${a.id}/cancel`); loadAppts(); } }));
+      if (isPast) actions.append(
+        btn("Принят", "", guard(async () => { await post(`/api/admin/appointments/${a.id}/done`); loadAppts(); })),
+        btn("Не пришёл", "", guard(async () => { await post(`/api/admin/appointments/${a.id}/no_show`); loadAppts(); })));
+      else actions.append(btn("Перенести", "", () => openMove(a)));
+      actions.append(btn("Отменить", "danger", guard(async () => {
+        if (confirm(`Отменить запись № ${a.id} (${a.patient_name})?`)) { await post(`/api/admin/appointments/${a.id}/cancel`); loadAppts(); } })));
+    } else {
+      actions.append(btn("Вернуть", "", guard(async () => { await post(`/api/admin/appointments/${a.id}/restore`); loadAppts(); })));
     }
+    const name = el("button", "link", a.patient_name); name.title = "История пациента"; name.onclick = () => openHistory(a.phone, a.patient_name);
     const phone = el("a", null, a.phone); phone.href = "tel:" + a.phone;
-    tbody.append(row(a.id, `${fmtDate(a.date)}, ${a.time}`, `${a.doctor_name} · ${a.specialty}`,
-      a.patient_name, phone, a.comment, el("span", "badge " + a.status, STATUS[a.status]), actions));
+    const status = el("div"); status.append(el("span", "badge " + a.status, STATUS[a.status]), el("span", "src", a.source === "online" ? "с сайта" : "администратор"));
+    const tr = row(a.id, `${fmtDate(a.date)}, ${a.time}`, `${a.doctor_name} · ${a.specialty}`, name, phone, a.comment, status, actions);
+    tr.lastChild.classList.add("actions-col");
+    if (isPast && a.status === "booked") tr.classList.add("past");
+    tbody.append(tr);
   }
 }
+let qTimer; $("fQuery").oninput = () => { clearTimeout(qTimer); qTimer = setTimeout(loadAppts, 300); };
 ["fDate", "fDoctor", "fAll"].forEach(id => $(id).onchange = loadAppts);
+const shiftDay = (n) => { const d = new Date(($("fDate").value || today()) + "T00:00"); d.setDate(d.getDate() + n); $("fDate").value = iso(d); loadAppts(); };
+$("fPrev").onclick = () => shiftDay(-1); $("fNext").onclick = () => shiftDay(1);
 $("fToday").onclick = () => { $("fDate").value = today(); loadAppts(); };
 $("fClear").onclick = () => { $("fDate").value = ""; loadAppts(); };
+
+async function fillTimes(select, doctorId, date, keep) {
+  select.replaceChildren(new Option("…", ""));
+  if (!doctorId || !date) return;
+  try {
+    const s = await api(`/api/admin/slots?doctor_id=${doctorId}&date=${date}`);
+    const free = s.slots.filter(x => x.status === "free");
+    select.replaceChildren();
+    if (!free.length) select.append(new Option(s.reason || "нет свободного времени", ""));
+    free.forEach(x => select.append(new Option(x.time, x.time)));
+    if (keep && free.some(x => x.time === keep)) select.value = keep;
+  } catch (e) { select.replaceChildren(new Option(e.message, "")); }
+}
+
+// Запись по телефону
+$("newAppt").onclick = () => {
+  $("newForm").reset(); $("newMsg").textContent = "";
+  if ($("fDoctor").value) $("nDoctor").value = $("fDoctor").value;
+  $("nDate").value = $("fDate").value && $("fDate").value >= today() ? $("fDate").value : today();
+  fillTimes($("nTime"), $("nDoctor").value, $("nDate").value);
+  $("dlgNew").showModal();
+};
+["nDoctor", "nDate"].forEach(id => $(id).onchange = () => fillTimes($("nTime"), $("nDoctor").value, $("nDate").value));
+$("newForm").onsubmit = async (e) => {
+  e.preventDefault();
+  try {
+    const a = await post("/api/admin/appointments", { doctor_id: $("nDoctor").value, date: $("nDate").value, time: $("nTime").value,
+      name: $("nName").value, phone: $("nPhone").value, comment: $("nComment").value, consent: $("nConsent").checked });
+    $("dlgNew").close(); $("fDate").value = a.date; loadAppts();
+  } catch (err) { $("newMsg").textContent = err.message; fillTimes($("nTime"), $("nDoctor").value, $("nDate").value); }
+};
+
+// Перенос
+let moving = null;
+function openMove(a) {
+  moving = a; $("moveMsg").textContent = "";
+  $("moveInfo").textContent = `№ ${a.id}, ${a.patient_name} — сейчас ${fmtDate(a.date)}, ${a.time} (${a.doctor_name})`;
+  $("mDate").value = a.date; fillTimes($("mTime"), a.doctor_id, a.date);
+  $("dlgMove").showModal();
+}
+$("mDate").onchange = () => fillTimes($("mTime"), moving.doctor_id, $("mDate").value);
+$("moveForm").onsubmit = async (e) => {
+  e.preventDefault();
+  try {
+    await post(`/api/admin/appointments/${moving.id}/reschedule`, { date: $("mDate").value, time: $("mTime").value });
+    $("dlgMove").close(); loadAppts();
+  } catch (err) { $("moveMsg").textContent = err.message; }
+};
+
+// История пациента
+async function openHistory(phone, name) {
+  const list = await api("/api/admin/history?phone=" + encodeURIComponent(phone));
+  $("histTitle").textContent = `${name}, ${phone}`;
+  const c = (s) => list.filter(a => a.status === s).length;
+  const pills = el("div");
+  [["визитов", c("done"), "done"], ["неявок", c("no_show"), "no_show"], ["отмен", c("cancelled"), "cancelled"], ["предстоит", c("booked"), "booked"]]
+    .forEach(([t, n, cls]) => pills.append(el("span", "pill " + cls, `${t}: ${n}`)));
+  $("histStats").replaceChildren(pills);
+  $("histRows").replaceChildren(...list.map(a => row(`${fmtDate(a.date)}, ${a.time}`, `${a.doctor_name} · ${a.specialty}`, el("span", "badge " + a.status, STATUS[a.status]))));
+  $("dlgHistory").showModal();
+}
+
+// ---------- Статистика
+function monthRange(offset) {
+  const n = new Date(); const s = new Date(n.getFullYear(), n.getMonth() + offset, 1); const e = new Date(n.getFullYear(), n.getMonth() + offset + 1, 0);
+  $("sFrom").value = iso(s); $("sTo").value = iso(e); loadStats();
+}
+async function loadStats() {
+  if (!$("sFrom").value) { monthRange(0); return; }
+  const s = await api(`/api/admin/stats?from=${$("sFrom").value}&to=${$("sTo").value}`);
+  const finished = s.done + s.no_show;
+  const cards = [["Всего записей", s.total], ["С сайта", s.online], ["Через администратора", s.admin], ["Приняты", s.done],
+    ["Не пришли", s.no_show], ["Неявки", finished ? Math.round(s.no_show / finished * 100) + "%" : "—"], ["Отменены", s.cancelled],
+    ["Ещё предстоит", s.booked], ["Выручка (принятые)", rub(s.revenue)]];
+  $("statCards").replaceChildren(...cards.map(([t, n]) => { const d = el("div", "stat"); d.append(el("b", null, n), t); return d; }));
+}
+["sFrom", "sTo"].forEach(id => $(id).onchange = loadStats);
+$("sMonth").onclick = () => monthRange(0); $("sPrevMonth").onclick = () => monthRange(-1);
+$("sExport").onclick = guard(async () => {
+  const r = await fetch(`/api/admin/export.csv?from=${$("sFrom").value}&to=${$("sTo").value}`, { headers: { "X-Admin-Token": token } });
+  if (!r.ok) throw new Error("Не удалось выгрузить");
+  const a = el("a"); a.href = URL.createObjectURL(await r.blob()); a.download = `zapisi_${$("sFrom").value}_${$("sTo").value}.csv`; a.click();
+});
 
 // ---------- Закрытия
 async function loadClosures() {
@@ -208,45 +476,97 @@ async function loadClosures() {
   const tbody = $("closures"); tbody.replaceChildren();
   if (!list.length) tbody.append(row(el("span", "muted", "Нет закрытых дней")));
   for (const c of list) tbody.append(row(fmtDate(c.date), c.time || "весь день", c.doctor_name || "вся клиника", c.reason,
-    btn("Открыть снова", "danger", async () => { await api(`/api/admin/closures/${c.id}`, { method: "DELETE" }); loadClosures(); })));
+    btn("Открыть снова", "danger", guard(async () => { await api(`/api/admin/closures/${c.id}`, { method: "DELETE" }); loadClosures(); }))));
 }
 $("closureForm").onsubmit = async (e) => {
   e.preventDefault();
   try {
     const r = await post("/api/admin/closures", { date: $("cDate").value, doctor_id: $("cDoctor").value || null,
       time: $("cTime").value || null, reason: $("cReason").value });
-    showMsg("closureMsg", r.affected_appointments
-      ? `Закрыто. Внимание: на это время уже есть активных записей — ${r.affected_appointments}. Свяжитесь с пациентами (вкладка «Записи»).`
-      : "Закрыто.", !r.affected_appointments);
+    if (r.affected_appointments) {
+      const list = r.affected.map(a => `${a.time} ${a.patient_name} ${a.phone}`).join("; ");
+      showMsg("closureMsg", `Закрыто. На это время уже записаны пациенты (${r.affected_appointments}) — свяжитесь с ними: ${list}`, false);
+    } else showMsg("closureMsg", "Закрыто.", true);
     $("cTime").value = ""; $("cReason").value = ""; loadClosures();
   } catch (err) { showMsg("closureMsg", err.message); }
 };
 
 // ---------- Врачи
+let editingDoctor = null;
+for (let i = 1; i <= 7; i++) { const l = el("label", "inline"); const c = el("input"); c.type = "checkbox"; c.value = i; c.checked = i <= 5; l.append(c, WD[i]); $("dDays").append(l); }
+function resetDoctorForm() {
+  editingDoctor = null; $("doctorForm").reset(); $("doctorFormTitle").textContent = "Добавить врача";
+  $("dSubmit").textContent = "Добавить"; $("dCancelEdit").classList.add("hidden");
+  $("dDays").querySelectorAll("input").forEach(c => c.checked = c.value <= 5);
+}
+function editDoctor(d) {
+  editingDoctor = d.id; $("doctorFormTitle").textContent = `Изменить: ${d.name}`; $("dSubmit").textContent = "Сохранить";
+  $("dCancelEdit").classList.remove("hidden");
+  Object.entries({ dName: d.name, dSpec: d.specialty, dPrice: d.price, dSlot: d.slot_minutes, dStart: d.work_start, dEnd: d.work_end,
+    dBreakStart: d.break_start, dBreakEnd: d.break_end, dDesc: d.description }).forEach(([id, v]) => $(id).value = v ?? "");
+  const days = d.work_days.split(","); $("dDays").querySelectorAll("input").forEach(c => c.checked = days.includes(c.value));
+  $("doctorForm").scrollIntoView({ behavior: "smooth" });
+}
+$("dCancelEdit").onclick = resetDoctorForm;
 async function loadDoctors() {
-  await refreshDoctorSelects();
+  await refreshDoctors();
   const tbody = $("doctors"); tbody.replaceChildren();
   for (const d of doctors) {
     const days = d.work_days.split(",").map(n => WD[n]).join(", ");
-    tbody.append(row(d.name, d.specialty, `${d.work_start}–${d.work_end}`, days, `${d.slot_minutes} мин`,
-      el("span", "badge " + (d.active ? "booked" : "cancelled"), d.active ? "ведёт приём" : "скрыт"),
-      btn(d.active ? "Скрыть" : "Вернуть", d.active ? "danger" : "", async () => {
+    const acts = el("div", "actions");
+    acts.append(btn("Изменить", "", () => editDoctor(d)),
+      btn(d.active ? "Скрыть" : "Вернуть", d.active ? "danger" : "", guard(async () => {
         await post(`/api/admin/doctors/${d.id}/${d.active ? "deactivate" : "activate"}`); loadDoctors(); })));
+    const name = el("div"); name.append(d.name, el("span", "src", `ID ${d.id}`));
+    tbody.append(row(name, d.specialty, `${d.work_start}–${d.work_end}`, d.break_start ? `${d.break_start}–${d.break_end}` : "—",
+      days, `${d.slot_minutes} мин`, d.price ? rub(d.price) : "—",
+      el("span", "badge " + (d.active ? "booked" : "cancelled"), d.active ? "ведёт приём" : "скрыт"), acts));
   }
 }
 $("doctorForm").onsubmit = async (e) => {
   e.preventDefault();
+  const body = { name: $("dName").value, specialty: $("dSpec").value, price: $("dPrice").value || 0, slot_minutes: $("dSlot").value,
+    work_start: $("dStart").value, work_end: $("dEnd").value, break_start: $("dBreakStart").value, break_end: $("dBreakEnd").value,
+    description: $("dDesc").value, work_days: [...$("dDays").querySelectorAll("input:checked")].map(c => c.value).join(",") };
   try {
-    await post("/api/admin/doctors", { name: $("dName").value, specialty: $("dSpec").value, slot_minutes: $("dSlot").value,
-      work_start: $("dStart").value, work_end: $("dEnd").value, work_days: $("dDays").value });
-    showMsg("doctorMsg", "Врач добавлен.", true); $("dName").value = ""; $("dSpec").value = ""; loadDoctors();
+    await post(editingDoctor ? `/api/admin/doctors/${editingDoctor}` : "/api/admin/doctors", body);
+    showMsg("doctorMsg", editingDoctor ? "Изменения сохранены." : "Врач добавлен.", true); resetDoctorForm(); loadDoctors();
   } catch (err) { showMsg("doctorMsg", err.message); }
 };
 
-async function start() {
+// ---------- Настройки
+const SETTINGS = ["clinic_name", "clinic_phone", "clinic_address", "privacy_url", "booking_horizon_days", "min_lead_minutes",
+  "max_active_per_phone", "reminder_hours", "digest_hour"];
+async function loadSettings() {
+  const s = await api("/api/admin/settings");
+  SETTINGS.forEach(k => $("s_" + k).value = s[k]);
+  const r = await api("/api/admin/check");
+  const st = $("notifStatus"); st.replaceChildren();
+  [["Telegram персоналу", r.notifications.telegram], ["SMS пациентам", r.notifications.sms]]
+    .forEach(([t, on]) => st.append(el("span", "pill " + (on ? "booked" : "done"), `${t}: ${on ? "подключено" : "не подключено"}`)));
+  const url = location.origin + "/?embed=1";
+  $("embedCode").textContent = `<iframe src="${url}" style="width:100%;height:900px;border:0" title="Онлайн-запись"></iframe>`;
+  $("directLink").textContent = $("directLink").href = location.origin + "/";
+}
+$("settingsForm").onsubmit = async (e) => {
+  e.preventDefault();
+  try {
+    const body = {}; SETTINGS.forEach(k => body[k] = $("s_" + k).value);
+    const s = await post("/api/admin/settings", body); $("title").textContent = s.clinic_name;
+    showMsg("settingsMsg", "Сохранено.", true);
+  } catch (err) { showMsg("settingsMsg", err.message); }
+};
+$("testNotif").onclick = guard(async () => {
+  const r = await post("/api/admin/test-notification");
+  showMsg("notifMsg", r.telegram ? "Отправлено в Telegram — проверьте чат." : "Telegram не подключён: сообщение записано в консоль сервера.", r.telegram);
+});
+
+async function start(check) {
   $("login").classList.add("hidden"); $("nav").classList.remove("hidden");
+  $("pwdWarn").classList.toggle("hidden", !check.default_password);
   $("fDate").value = today(); $("cDate").value = today();
-  await refreshDoctorSelects(); showTab("appts");
+  api("/api/admin/settings").then(s => { $("title").textContent = s.clinic_name; document.title = `Панель — ${s.clinic_name}`; });
+  await refreshDoctors(); showTab("appts");
 }
 if (token) api("/api/admin/check").then(start).catch(logout);
 </script>

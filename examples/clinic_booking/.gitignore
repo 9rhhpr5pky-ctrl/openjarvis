@@ -1,1 +1,5 @@
 clinic.db
+clinic.db-*
+backups/
+data/
+.env

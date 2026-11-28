@@ -13,8 +13,13 @@
   * { box-sizing: border-box; }
   body { margin: 0; font: 16px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
          background: var(--bg); color: var(--text); }
-  header { background: var(--accent); color: #fff; padding: 18px 16px; }
-  header h1 { margin: 0 auto; max-width: 900px; font-size: 22px; }
+  header { background: var(--accent); color: #fff; padding: 16px; }
+  header .in { margin: 0 auto; max-width: 900px; }
+  header h1 { margin: 0; font-size: 22px; }
+  header .contacts { font-size: 14px; opacity: .9; margin-top: 4px; }
+  header a { color: #fff; }
+  body.embed header { display: none; }
+  body.embed { background: transparent; }
   main { max-width: 900px; margin: 0 auto; padding: 16px; }
   section { background: var(--card); border: 1px solid var(--line); border-radius: 12px;
             padding: 16px; margin-bottom: 16px; }
@@ -22,11 +27,13 @@
   .step { display: inline-block; width: 26px; height: 26px; border-radius: 50%;
           background: var(--accent); color: #fff; text-align: center; line-height: 26px;
           font-size: 14px; margin-right: 8px; }
+  .search { margin-bottom: 10px; }
   .grid { display: grid; gap: 10px; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); }
   .doctor { text-align: left; border: 2px solid var(--line); background: #fff; border-radius: 10px;
-            padding: 12px; cursor: pointer; font: inherit; color: inherit; }
+            padding: 12px; cursor: pointer; font: inherit; color: inherit; display: flex; flex-direction: column; gap: 2px; }
   .doctor b { display: block; }
   .doctor small { color: var(--muted); }
+  .doctor .price { color: var(--text); font-weight: 600; margin-top: auto; padding-top: 4px; }
   .doctor.sel { border-color: var(--accent); background: #eef5fd; }
   .days { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 6px; }
   .day { flex: 0 0 82px; border: 2px solid transparent; border-radius: 10px; padding: 8px 4px;
@@ -50,11 +57,15 @@
   .legend { display: flex; flex-wrap: wrap; gap: 14px; font-size: 13px; color: var(--muted); margin: 10px 0 0; }
   .legend i { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 5px;
               vertical-align: -1px; }
-  .notice { padding: 12px; border-radius: 8px; background: var(--closed-bg); color: var(--muted); }
+  .notice { padding: 12px; border-radius: 8px; background: var(--closed-bg); color: var(--muted); margin-bottom: 10px; }
+  .hint { font-size: 13px; color: var(--muted); margin-top: 8px; }
   label { display: block; margin: 10px 0 4px; font-size: 14px; color: var(--muted); }
+  label.check { display: flex; gap: 8px; align-items: flex-start; color: var(--text); }
+  label.check input { width: auto; margin-top: 3px; }
   input, textarea, select { width: 100%; padding: 10px; border: 1px solid var(--line); border-radius: 8px; font: inherit; }
-  button.primary { margin-top: 14px; background: var(--accent); color: #fff; border: 0; border-radius: 8px;
-                   padding: 12px 20px; font: inherit; font-weight: 600; cursor: pointer; }
+  button.primary, a.primary { display: inline-block; margin-top: 14px; background: var(--accent); color: #fff; border: 0;
+                   border-radius: 8px; padding: 12px 20px; font: inherit; font-weight: 600; cursor: pointer; text-decoration: none; }
+  a.secondary { display: inline-block; margin: 14px 0 0 8px; color: var(--accent); font-weight: 600; }
   button.primary:disabled { opacity: .5; cursor: default; }
   .error { color: var(--busy); margin-top: 10px; }
   .ok { background: var(--free-bg); color: var(--free); border-radius: 10px; padding: 16px; }
@@ -66,10 +77,11 @@
 </style>
 </head>
 <body>
-<header><h1>Онлайн-запись на приём</h1></header>
+<header><div class="in"><h1 id="clinicName">Онлайн-запись на приём</h1><div class="contacts" id="contacts"></div></div></header>
 <main>
   <section>
     <h2><span class="step">1</span>Выберите врача</h2>
+    <input id="search" class="search hidden" placeholder="Поиск: специальность или фамилия">
     <div id="doctors" class="grid"></div>
   </section>
 
@@ -89,7 +101,7 @@
     <div class="legend">
       <span><i style="background:var(--free-bg);border:1px solid var(--free)"></i>свободно</span>
       <span><i style="background:var(--busy-bg);border:1px solid var(--busy)"></i>занято</span>
-      <span><i style="background:var(--closed-bg);border:1px solid var(--closed)"></i>закрыто / прошло</span>
+      <span><i style="background:var(--closed-bg);border:1px solid var(--closed)"></i>недоступно / прошло</span>
     </div>
   </section>
 
@@ -103,6 +115,8 @@
       </div>
       <label for="comment">Жалобы или комментарий (необязательно)</label>
       <textarea id="comment" rows="2" maxlength="500"></textarea>
+      <label class="check"><input type="checkbox" id="consent" required>
+        <span id="consentText">Я даю согласие на обработку персональных данных в целях записи на приём (152-ФЗ).</span></label>
       <button class="primary" type="submit" id="submit">Записаться</button>
       <div id="formError" class="error"></div>
     </form>
@@ -110,7 +124,8 @@
 
   <section id="doneBox" class="hidden">
     <div class="ok" id="done"></div>
-    <button class="primary" onclick="location.reload()">Новая запись</button>
+    <a class="primary" id="ics" download="priem.ics">Добавить в календарь</a>
+    <a class="secondary" href="" id="again">Новая запись</a>
   </section>
 
   <section>
@@ -133,8 +148,10 @@ const $ = (id) => document.getElementById(id);
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
 const WD = ["вс", "пн", "вт", "ср", "чт", "пт", "сб"];
 const MONTHS = ["января","февраля","марта","апреля","мая","июня","июля","августа","сентября","октября","ноября","декабря"];
-const STATUS_TEXT = { free: "свободно", booked: "занято", closed: "закрыто", past: "прошло" };
-const state = { doctor: null, date: null, time: null };
+const STATUS_TEXT = { free: "свободно", booked: "занято", closed: "недоступно", past: "прошло" };
+const params = new URLSearchParams(location.search);
+const state = { doctor: null, date: null, time: null, settings: {}, doctors: [] };
+if (params.get("embed") === "1") document.body.classList.add("embed");
 
 async function api(path, opts = {}) {
   const r = await fetch(path, { headers: { "Content-Type": "application/json" }, ...opts });
@@ -143,19 +160,46 @@ async function api(path, opts = {}) {
   return data;
 }
 const humanDate = (iso) => { const d = new Date(iso + "T00:00"); return `${d.getDate()} ${MONTHS[d.getMonth()]}, ${WD[d.getDay()]}`; };
+const rub = (n) => n ? `${Number(n).toLocaleString("ru-RU")} ₽` : "";
 
-async function loadDoctors() {
-  const box = $("doctors");
-  const doctors = await api("/api/doctors");
+async function loadSettings() {
+  const s = state.settings = await api("/api/settings");
+  document.title = `Запись — ${s.clinic_name}`;
+  $("clinicName").textContent = s.clinic_name;
+  const c = $("contacts"); c.replaceChildren();
+  if (s.clinic_address) c.append(s.clinic_address);
+  if (s.clinic_phone) { if (s.clinic_address) c.append(" · "); const a = el("a", null, s.clinic_phone); a.href = "tel:" + s.clinic_phone.replace(/[^\d+]/g, ""); c.append(a); }
+  if (s.privacy_url) {
+    const t = $("consentText"); t.replaceChildren("Я даю согласие на обработку персональных данных в соответствии с ");
+    const a = el("a", null, "политикой клиники"); a.href = s.privacy_url; a.target = "_blank"; a.rel = "noopener"; t.append(a, " (152-ФЗ).");
+  }
+}
+
+function renderDoctors() {
+  const box = $("doctors"), q = $("search").value.trim().toLowerCase();
   box.replaceChildren();
-  if (!doctors.length) box.append(el("div", "notice", "Сейчас нет врачей, к которым открыта запись."));
-  for (const d of doctors) {
-    const b = el("button", "doctor");
-    b.append(el("b", null, d.name), el("small", null, `${d.specialty} · приём ${d.slot_minutes} мин`));
-    b.onclick = () => { document.querySelectorAll(".doctor").forEach(x => x.classList.remove("sel")); b.classList.add("sel"); selectDoctor(d); };
+  const list = state.doctors.filter(d => !q || `${d.name} ${d.specialty}`.toLowerCase().includes(q));
+  if (!state.doctors.length) box.append(el("div", "notice", "Сейчас нет врачей, к которым открыта запись."));
+  else if (!list.length) box.append(el("div", "notice", "Никого не нашли — попробуйте другой запрос."));
+  for (const d of list) {
+    const b = el("button", "doctor" + (state.doctor?.id === d.id ? " sel" : ""));
+    b.append(el("small", null, d.specialty), el("b", null, d.name));
+    if (d.description) b.append(el("small", null, d.description));
+    b.append(el("small", null, `Приём ${d.slot_minutes} мин`));
+    if (d.price) b.append(el("span", "price", rub(d.price)));
+    b.onclick = () => { state.doctor = d; renderDoctors(); selectDoctor(d); };
     box.append(b);
   }
 }
+
+async function loadDoctors() {
+  state.doctors = await api("/api/doctors");
+  $("search").classList.toggle("hidden", state.doctors.length < 6);
+  renderDoctors();
+  const pre = state.doctors.find(d => String(d.id) === params.get("doctor"));
+  if (pre) { state.doctor = pre; renderDoctors(); selectDoctor(pre); }
+}
+$("search").oninput = renderDoctors;
 
 async function selectDoctor(d) {
   Object.assign(state, { doctor: d, date: null, time: null });
@@ -173,6 +217,9 @@ async function selectDoctor(d) {
     b.onclick = () => { box.querySelectorAll(".day").forEach(x => x.classList.remove("sel")); b.classList.add("sel"); selectDate(day.date); };
     box.append(b);
   }
+  // Сразу откроем ближайший день со свободным временем.
+  const first = days.findIndex(x => x.status === "open");
+  if (first >= 0) box.children[first].click();
   $("daysBox").scrollIntoView({ behavior: "smooth", block: "nearest" });
 }
 
@@ -198,16 +245,33 @@ async function selectDate(date) {
     grid.append(b);
   }
   box.append(grid);
-  $("slotsBox").scrollIntoView({ behavior: "smooth", block: "nearest" });
+  if (s.break) box.append(el("div", "hint", `Перерыв у врача: ${s.break}`));
 }
 
 function selectTime(time) {
   state.time = time;
   $("formBox").classList.remove("hidden");
   $("formError").textContent = "";
-  $("summary").textContent = `${state.doctor.specialty} ${state.doctor.name} — ${humanDate(state.date)}, ${time}`;
+  const price = state.doctor.price ? ` · ${rub(state.doctor.price)}` : "";
+  $("summary").textContent = `${state.doctor.specialty} ${state.doctor.name} — ${humanDate(state.date)}, ${time}${price}`;
   $("formBox").scrollIntoView({ behavior: "smooth", block: "nearest" });
   $("name").focus({ preventScroll: true });
+}
+
+function icsFile(a) {
+  const pad = (n) => String(n).padStart(2, "0");
+  const start = new Date(`${a.date}T${a.time}`);
+  const end = new Date(start.getTime() + state.doctor.slot_minutes * 60000);
+  const f = (d) => `${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}T${pad(d.getHours())}${pad(d.getMinutes())}00`;
+  const esc = (s) => String(s || "").replace(/[\\,;]/g, (m) => "\\" + m).replace(/\n/g, "\\n");
+  const lines = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//clinic-booking//RU", "BEGIN:VEVENT",
+    `UID:appt-${a.id}@clinic-booking`, `DTSTAMP:${f(new Date())}`, `DTSTART:${f(start)}`, `DTEND:${f(end)}`,
+    `SUMMARY:${esc(`Приём: ${a.specialty} ${a.doctor_name}`)}`,
+    `LOCATION:${esc([state.settings.clinic_name, state.settings.clinic_address].filter(Boolean).join(", "))}`,
+    `DESCRIPTION:${esc(`Запись № ${a.id}. ${state.settings.clinic_phone ? "Телефон клиники: " + state.settings.clinic_phone : ""}`)}`,
+    "BEGIN:VALARM", "TRIGGER:-PT2H", "ACTION:DISPLAY", "DESCRIPTION:Приём у врача", "END:VALARM",
+    "END:VEVENT", "END:VCALENDAR"];
+  return URL.createObjectURL(new Blob([lines.join("\r\n")], { type: "text/calendar" }));
 }
 
 $("form").onsubmit = async (e) => {
@@ -215,20 +279,23 @@ $("form").onsubmit = async (e) => {
   $("submit").disabled = true; $("formError").textContent = "";
   try {
     const a = await api("/api/appointments", { method: "POST", body: JSON.stringify({
-      doctor_id: state.doctor.id, date: state.date, time: state.time,
+      doctor_id: state.doctor.id, date: state.date, time: state.time, consent: $("consent").checked,
       name: $("name").value, phone: $("phone").value, comment: $("comment").value }) });
     ["daysBox", "slotsBox", "formBox"].forEach(id => $(id).classList.add("hidden"));
     const box = $("done");
     box.replaceChildren(
       el("h2", null, "Вы записаны!"),
       el("div", null, `${a.patient_name}, ждём вас ${humanDate(a.date)} в ${a.time}.`),
-      el("div", null, `Врач: ${a.specialty} ${a.doctor_name}.`));
+      el("div", null, `Врач: ${a.specialty} ${a.doctor_name}${a.price ? ", стоимость приёма " + rub(a.price) : ""}.`));
+    if (state.settings.clinic_address) box.append(el("div", null, `Адрес: ${state.settings.clinic_address}.`));
     const num = el("div"); num.append("Номер записи: ", el("b", null, `№ ${a.id}`), " — сохраните его, он нужен для отмены.");
     box.append(num);
+    $("ics").href = icsFile(a);
+    $("again").href = location.pathname + location.search;
     $("doneBox").classList.remove("hidden");
     $("doneBox").scrollIntoView({ behavior: "smooth" });
   } catch (err) {
-    if (/телефон|имя/i.test(err.message)) { $("formError").textContent = err.message; return; }
+    if (/телефон|имя|согласие|записей/i.test(err.message)) { $("formError").textContent = err.message; return; }
     // Время могли занять или закрыть — обновим слоты и покажем причину.
     await selectDate(state.date);
     $("slots").prepend(el("div", "error", err.message));
@@ -240,12 +307,14 @@ $("cancelForm").onsubmit = async (e) => {
   const msg = $("cancelMsg");
   try {
     const a = await api("/api/appointments/cancel", { method: "POST",
-      body: JSON.stringify({ id: $("cId").value.trim(), phone: $("cPhone").value }) });
+      body: JSON.stringify({ id: $("cId").value.trim().replace(/\D/g, ""), phone: $("cPhone").value }) });
     msg.className = "ok"; msg.style.marginTop = "12px";
     msg.textContent = `Запись № ${a.id} на ${humanDate(a.date)} ${a.time} отменена.`;
+    if (state.doctor) selectDoctor(state.doctor);
   } catch (err) { msg.className = "error"; msg.textContent = err.message; }
 };
 
+loadSettings().catch(() => {});
 loadDoctors().catch(err => $("doctors").replaceChildren(el("div", "error", err.message)));
 </script>
 </body>
