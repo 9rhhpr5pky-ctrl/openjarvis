@@ -1,0 +1,10 @@
+{% macro initials(name) -%}
+{%- set parts = name.split(' ') -%}{{ parts[0][:1] }}{{ parts[1][:1] if parts|length > 1 }}
+{%- endmacro %}
+{% macro price(t, svc) -%}
+{%- if svc.price_to and svc.price_to != svc.price_from -%}
+{{ svc.price_from | price }} – {{ svc.price_to | price }} {{ t.currency }}
+{%- else -%}
+{% if lang == 'kk' %}{{ svc.price_from | price }} {{ t.currency }} <small>{{ t.price_from }}</small>{% else %}<small>{{ t.price_from }}</small>{{ svc.price_from | price }} {{ t.currency }}{% endif %}
+{%- endif -%}
+{%- endmacro %}

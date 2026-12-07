@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block title %}{{ t.login_title }} — {{ brand }}{% endblock %}
+{% block content %}
+<div class="container">
+  <div class="auth-box panel">
+    <div class="tabs">
+      <button class="active" data-tab="login">{{ t.btn_login }}</button>
+      <button data-tab="register">{{ t.register_title }}</button>
+    </div>
+    <form class="form" id="login-form">
+      <div class="field"><label>{{ t.your_phone }}</label><input name="login" type="tel" autocomplete="username" placeholder="+7 7XX XXX XX XX" required></div>
+      <div class="field"><label>{{ t.password }}</label><input name="password" type="password" autocomplete="current-password" required></div>
+      <div class="error" data-error></div>
+      <button class="btn btn-primary" type="submit">{{ t.btn_login }}</button>
+      <p class="muted small">Демо: +7 701 000 00 00 / client123</p>
+    </form>
+    <form class="form" id="register-form" hidden>
+      <div class="field"><label>{{ t.your_name }}</label><input name="name" autocomplete="name" required minlength="2"></div>
+      <div class="field"><label>{{ t.your_phone }}</label><input name="phone" type="tel" autocomplete="tel" placeholder="+7 7XX XXX XX XX" required></div>
+      <div class="field"><label>{{ t.password }}</label><input name="password" type="password" autocomplete="new-password" minlength="6" required placeholder="{{ t.password_hint }}"></div>
+      <div class="error" data-error></div>
+      <button class="btn btn-primary" type="submit">{{ t.btn_register }}</button>
+    </form>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}<script src="/static/js/common.js?v=1"></script><script src="/static/js/login.js?v=1"></script>{% endblock %}
