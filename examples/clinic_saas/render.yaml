@@ -9,7 +9,7 @@ services:
     rootDir: examples/clinic_saas
     branch: claude/cool-knuth-oatvl9
     buildCommand: pip install -r requirements.txt
-    startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT --proxy-headers --forwarded-allow-ips '*'
+    startCommand: python run.py
     healthCheckPath: /health
     autoDeploy: true
     envVars:
