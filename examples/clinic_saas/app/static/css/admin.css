@@ -171,3 +171,4 @@ a { color: inherit; }
   .modal-bg { place-items: end center; padding: 0; }
   .modal { border-radius: 18px 18px 0 0; max-height: 92vh; }
 }
+.cols:has(> .col:only-child) { grid-auto-columns: 100%; }
