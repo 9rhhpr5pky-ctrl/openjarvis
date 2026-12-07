@@ -1,0 +1,23 @@
+# Render: бесплатный хостинг демо Marhatovna Clinic.
+# В Render: New → Blueprint → этот репозиторий → Blueprint Path: examples/clinic_saas/render.yaml
+services:
+  - type: web
+    name: marhatovna-clinic
+    runtime: python
+    plan: free
+    region: frankfurt
+    rootDir: examples/clinic_saas
+    branch: claude/cool-knuth-oatvl9
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT --proxy-headers --forwarded-allow-ips '*'
+    healthCheckPath: /health
+    autoDeploy: true
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.12.8"
+      - key: SECRET_KEY
+        generateValue: true
+      - key: SECURE_COOKIES
+        value: "1"
+      - key: DEFAULT_TENANT
+        value: marhatovna

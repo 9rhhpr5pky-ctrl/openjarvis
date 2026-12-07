@@ -42,6 +42,10 @@ def create_app(db_path: str | None = None, seed: bool = True) -> FastAPI:
     async def unhandled(request: Request, exc: Exception):  # не показываем трейсы наружу
         return JSONResponse({"detail": {"code": "server_error", "message": "Ошибка сервера"}}, 500)
 
+    @app.get("/health", include_in_schema=False)
+    def health():
+        return {"ok": True}
+
     app.mount("/static", StaticFiles(directory=BASE / "static"), name="static")
     app.include_router(api_public.router)
     app.include_router(pages.router)
