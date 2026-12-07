@@ -1,0 +1,101 @@
+{% extends "base.html" %}
+{% from "_macros.html" import initials, price with context %}
+{% block content %}
+<section class="hero">
+  <div class="container">
+    <div class="hero-text">
+      <div class="eyebrow">{{ s.tagline }}</div>
+      <h1>{{ s.hero }}</h1>
+      <p class="lead">{{ s.about }}</p>
+      <div class="hero-cta">
+        <a class="btn btn-primary" href="/{{ lang }}/booking">{{ t.btn_book_consult }}</a>
+        <a class="btn btn-ghost" href="#services">{{ t.nav_services }}</a>
+      </div>
+      <div class="hero-note">{{ t.hero_note }}</div>
+    </div>
+    <div class="stats">
+      <div><b>15+</b><span>{{ t.stat_years }}</span></div>
+      <div><b>5 000+</b><span>{{ t.stat_ops }}</span></div>
+      <div><b>100%</b><span>{{ t.stat_safety }}</span></div>
+    </div>
+  </div>
+</section>
+
+<section class="block alt" id="about">
+  <div class="container about-grid">
+    <div>
+      <div class="eyebrow">{{ brand }}</div>
+      <h2>{{ t.about_title }}</h2>
+      <p class="muted">{{ s.about }}</p>
+    </div>
+    <ul class="about-points">
+      {% for p in t.about_points %}<li>{{ p }}</li>{% endfor %}
+    </ul>
+  </div>
+</section>
+
+<section class="block" id="surgeons">
+  <div class="container">
+    <div class="section-head">
+      <div><div class="eyebrow">{{ t.nav_surgeons }}</div><h2>{{ t.surgeons_title }}</h2></div>
+    </div>
+    <div class="doctors">
+      {% for d in doctors %}
+      <article class="doctor">
+        <div class="avatar">{% if d.photo_url %}<img src="{{ d.photo_url }}" alt="{{ d.name }}" loading="lazy">{% else %}<span class="initials">{{ initials(d.name) }}</span>{% endif %}</div>
+        <div class="body">
+          <h3>{{ d.name }}</h3>
+          <div class="title">{{ d.title }}</div>
+          <p>{{ d.bio }}</p>
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:10px">
+            <span class="chip">{{ t.experience }}: {{ d.experience }} {{ t.years }}</span>
+            <a class="btn btn-ghost btn-sm" href="/{{ lang }}/booking?doctor={{ d.id }}">{{ t.btn_book }}</a>
+          </div>
+        </div>
+      </article>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+<section class="block alt" id="services">
+  <div class="container">
+    <div class="section-head">
+      <div><div class="eyebrow">{{ t.nav_services }}</div><h2>{{ t.services_title }}</h2></div>
+      <p class="muted small" style="max-width:420px">{{ t.prices_demo }}</p>
+    </div>
+    {% for cat, items in service_groups.items() %}
+    <div class="price-group">
+      <h3>{{ cat }}</h3>
+      {% for svc in items %}
+      <div class="price-row">
+        <div><h4>{{ svc.name }}</h4><p>{{ svc.description }}{% if svc.duration %} · {{ t.duration }}: {{ svc.duration }}{% endif %}</p></div>
+        <div class="price">{{ price(t, svc) }}</div>
+        <a class="btn btn-ghost btn-sm" href="/{{ lang }}/booking?service={{ svc.id }}">{{ t.btn_book }}</a>
+      </div>
+      {% endfor %}
+    </div>
+    {% endfor %}
+  </div>
+</section>
+
+<section class="block" id="contacts">
+  <div class="container">
+    <div class="eyebrow">{{ t.nav_contacts }}</div>
+    <h2>{{ t.contacts_title }}</h2>
+    <div class="contacts-grid" style="margin-top:30px">
+      <dl class="contact-card">
+        <div><dt>{{ t.address }}</dt><dd>{{ s.address }}</dd></div>
+        <div><dt>{{ t.hours }}</dt><dd>{{ s.hours }}</dd></div>
+        <div><dt>{{ t.phone }}</dt><dd><a href="tel:{{ s.phone }}">{{ s.phone }}</a></dd></div>
+        <div><dt>WhatsApp · Instagram</dt><dd><a href="https://wa.me/{{ s.whatsapp }}" target="_blank" rel="noopener">WhatsApp</a> · <a href="https://instagram.com/{{ s.instagram }}" target="_blank" rel="noopener">@{{ s.instagram }}</a></dd></div>
+        <div><a class="btn btn-primary" href="/{{ lang }}/booking">{{ t.btn_book_consult }}</a></div>
+      </dl>
+      <div class="map">
+        <iframe loading="lazy" title="map" src="https://maps.google.com/maps?q={{ s.map_query | urlencode }}&z=15&output=embed"></iframe>
+      </div>
+    </div>
+  </div>
+</section>
+<a class="btn btn-gold mobile-book" href="/{{ lang }}/booking">{{ t.btn_book_consult }}</a>
+{% endblock %}

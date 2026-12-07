@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="{{ lang }}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}{{ brand }} — {{ s.tagline }}{% endblock %}</title>
+  <meta name="description" content="{{ s.tagline }}. {{ s.hero }}">
+  {% for code, url in lang_urls.items() %}<link rel="alternate" hreflang="{{ code }}" href="{{ url }}">
+  {% endfor %}
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500;600&family=Montserrat:wght@400;500;600&display=swap&subset=cyrillic,cyrillic-ext" rel="stylesheet">
+  <link rel="stylesheet" href="/static/css/site.css?v=3">
+  <meta name="theme-color" content="#faf7f2">
+</head>
+<body class="page-{{ page }}">
+  <div class="demo-bar">{{ t.demo_banner }}</div>
+  <header class="header">
+    <div class="container">
+      <a class="logo" href="/{{ lang }}/"><b>{{ brand }}</b><span>{{ s.tagline }}</span></a>
+      <nav class="nav" id="nav">
+        <a href="/{{ lang }}/#about">{{ t.nav_about }}</a>
+        <a href="/{{ lang }}/#surgeons">{{ t.nav_surgeons }}</a>
+        <a href="/{{ lang }}/#services">{{ t.nav_services }}</a>
+        <a href="/{{ lang }}/#contacts">{{ t.nav_contacts }}</a>
+        <a href="/{{ lang }}/{{ 'cabinet' if user and user.role == 'client' else 'login' }}">{{ t.nav_cabinet }}</a>
+      </nav>
+      <div class="header-actions">
+        <div class="lang-switch" aria-label="Язык / Тіл">
+          <a href="{{ lang_urls.ru }}" class="{{ 'active' if lang == 'ru' }}" lang="ru">Рус</a>
+          <a href="{{ lang_urls.kk }}" class="{{ 'active' if lang == 'kk' }}" lang="kk">Қаз</a>
+        </div>
+        <a class="icon-link" href="tel:{{ s.phone | replace(' ', '') | replace('(', '') | replace(')', '') | replace('-', '') }}">{{ s.phone }}</a>
+        <a class="btn btn-primary btn-sm" href="/{{ lang }}/booking">{{ t.btn_book }}</a>
+      </div>
+      <button class="burger" aria-label="Меню" onclick="document.getElementById('nav').classList.toggle('open')"><span></span><span></span><span></span></button>
+    </div>
+  </header>
+
+  <main>{% block content %}{% endblock %}</main>
+
+  <footer class="footer">
+    <div class="container">
+      <div>
+        <a class="logo" href="/{{ lang }}/"><b>{{ brand }}</b><span>{{ s.tagline }}</span></a>
+        <p style="margin-top:18px">© {{ brand }}. {{ t.footer_rights }}</p>
+      </div>
+      <div>
+        <p>{{ s.address }}<br>{{ s.hours }}<br><a href="tel:{{ s.phone }}">{{ s.phone }}</a></p>
+        <p class="small">{{ t.footer_license }}</p>
+      </div>
+    </div>
+  </footer>
+  <script>window.I18N = {{ i18n_json | safe }}; window.LANG = "{{ lang }}";</script>
+  {% block scripts %}{% endblock %}
+</body>
+</html>

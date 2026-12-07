@@ -1,0 +1,51 @@
+"""Точка входа: ``uvicorn app.main:app --reload``."""
+
+from __future__ import annotations
+
+import os
+from pathlib import Path
+
+from fastapi import FastAPI, Request
+from fastapi.responses import JSONResponse
+from fastapi.staticfiles import StaticFiles
+from fastapi.templating import Jinja2Templates
+
+from .db import Database
+from .routes import api_public, pages
+from .seed import seed_demo
+
+BASE = Path(__file__).resolve().parent
+
+
+def fmt_price(value: int) -> str:
+    return f"{value:,}".replace(",", " ")
+
+
+def create_app(db_path: str | None = None, seed: bool = True) -> FastAPI:
+    app = FastAPI(title="Clinic SaaS", docs_url="/api/docs", redoc_url=None)
+    app.state.db = Database(db_path)
+    if seed and os.environ.get("SEED_DEMO", "1") == "1":
+        seed_demo(app.state.db)
+    templates = Jinja2Templates(directory=BASE / "templates")
+    templates.env.filters["price"] = fmt_price
+    app.state.templates = templates
+
+    @app.middleware("http")
+    async def security_headers(request: Request, call_next):
+        resp = await call_next(request)
+        resp.headers.setdefault("X-Content-Type-Options", "nosniff")
+        resp.headers.setdefault("X-Frame-Options", "SAMEORIGIN")
+        resp.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
+        return resp
+
+    @app.exception_handler(Exception)
+    async def unhandled(request: Request, exc: Exception):  # не показываем трейсы наружу
+        return JSONResponse({"detail": {"code": "server_error", "message": "Ошибка сервера"}}, 500)
+
+    app.mount("/static", StaticFiles(directory=BASE / "static"), name="static")
+    app.include_router(api_public.router)
+    app.include_router(pages.router)
+    return app
+
+
+app = create_app()

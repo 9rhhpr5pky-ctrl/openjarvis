@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block title %}{{ t.booking_title }} — {{ brand }}{% endblock %}
+{% block content %}
+<div class="container page-head">
+  <div class="eyebrow">{{ brand }}</div>
+  <h1 style="font-size:clamp(34px,5vw,54px)">{{ t.booking_title }}</h1>
+  <p class="muted">{{ t.booking_for_consult }}</p>
+</div>
+<div class="container booking">
+  <div>
+    <ol class="steps" id="steps">
+      <li data-step="1">1 · {{ t.step_service }}</li>
+      <li data-step="2">2 · {{ t.step_doctor }}</li>
+      <li data-step="3">3 · {{ t.step_datetime }}</li>
+      <li data-step="4">4 · {{ t.step_contacts }}</li>
+    </ol>
+    <div class="panel" id="panel"><p class="muted">{{ t.loading }}</p></div>
+  </div>
+  <aside class="summary" id="summary">
+    <h3>{{ t.summary }}</h3>
+    <dl>
+      <div><dt>{{ t.step_service }}</dt><dd data-sum="service">—</dd></div>
+      <div><dt>{{ t.step_doctor }}</dt><dd data-sum="doctor">—</dd></div>
+      <div><dt>{{ t.step_datetime }}</dt><dd data-sum="when">—</dd></div>
+    </dl>
+    <p class="note">{{ s.address }}<br>{{ s.phone }}</p>
+  </aside>
+</div>
+{% endblock %}
+{% block scripts %}<script src="/static/js/common.js?v=1"></script><script src="/static/js/booking.js?v=1"></script>{% endblock %}

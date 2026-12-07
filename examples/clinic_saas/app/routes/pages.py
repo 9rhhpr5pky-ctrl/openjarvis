@@ -1,0 +1,82 @@
+"""HTML-страницы сайта: /ru/..., /kk/... (язык в адресе — удобно для SEO)."""
+
+from __future__ import annotations
+
+import json
+
+from fastapi import APIRouter, HTTPException, Request
+from fastapi.responses import RedirectResponse
+
+from ..auth import current_user
+from ..i18n import LANGS, pick, strings
+from ..plans import has_feature
+from ..tenancy import current_tenant
+from .api_public import doctor_public, list_doctors, list_services, service_public
+
+router = APIRouter()
+
+
+def _ctx(request: Request, lang: str, page: str) -> dict:
+    if lang not in LANGS:
+        raise HTTPException(404)
+    t = current_tenant(request)
+    s = t["settings"]
+    path = request.url.path
+    other = {code: "/" + code + path[len(lang) + 1:] for code in LANGS}
+    return {
+        "request": request, "lang": lang, "t": strings(lang), "page": page, "tenant": t,
+        "brand": s.get(f"brand_{lang}") or t["name"],
+        "s": {k[:-3]: v for k, v in s.items() if k.endswith("_" + lang)} | s,
+        "lang_urls": other, "user": current_user(request, t),
+        "features": {f: has_feature(t, f) for f in ("photo_consult", "ai_assistant")},
+        "i18n_json": json.dumps(strings(lang), ensure_ascii=False),
+    }
+
+
+def render(request: Request, name: str, ctx: dict):
+    resp = request.app.state.templates.TemplateResponse(request, name, ctx)
+    resp.set_cookie("lang", ctx["lang"], max_age=365 * 86400, samesite="lax")
+    return resp
+
+
+@router.get("/")
+def root(request: Request):
+    lang = request.cookies.get("lang")
+    if lang not in LANGS:
+        accept = request.headers.get("accept-language", "")
+        lang = "kk" if accept.lower().startswith("kk") else "ru"
+    return RedirectResponse(f"/{lang}/", 302)
+
+
+@router.get("/{lang}/")
+def home(request: Request, lang: str):
+    ctx = _ctx(request, lang, "home")
+    db = request.app.state.db
+    services = [service_public(x, lang) for x in list_services(db, ctx["tenant"])]
+    groups: dict[str, list] = {}
+    for svc in services:
+        groups.setdefault(svc["category"], []).append(svc)
+    ctx.update(services=services, service_groups=groups,
+               doctors=[doctor_public(d, lang) for d in list_doctors(db, ctx["tenant"])])
+    return render(request, "home.html", ctx)
+
+
+@router.get("/{lang}/booking")
+def booking_page(request: Request, lang: str):
+    return render(request, "booking.html", _ctx(request, lang, "booking"))
+
+
+@router.get("/{lang}/login")
+def login_page(request: Request, lang: str):
+    ctx = _ctx(request, lang, "login")
+    if ctx["user"] and ctx["user"]["role"] == "client":
+        return RedirectResponse(f"/{lang}/cabinet", 302)
+    return render(request, "login.html", ctx)
+
+
+@router.get("/{lang}/cabinet")
+def cabinet_page(request: Request, lang: str):
+    ctx = _ctx(request, lang, "cabinet")
+    if not ctx["user"] or ctx["user"]["role"] != "client":
+        return RedirectResponse(f"/{lang}/login", 302)
+    return render(request, "cabinet.html", ctx)

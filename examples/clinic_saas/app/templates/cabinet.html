@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block title %}{{ t.cabinet_title }} — {{ brand }}{% endblock %}
+{% block content %}
+<div class="container page-head" style="display:flex;justify-content:space-between;align-items:end;gap:20px;flex-wrap:wrap">
+  <div><div class="eyebrow">{{ t.cabinet_title }}</div><h1 style="font-size:clamp(34px,5vw,50px);margin:0">{{ user.name }}</h1><p class="muted" style="margin:6px 0 0">{{ user.login }}</p></div>
+  <div style="display:flex;gap:12px"><a class="btn btn-primary btn-sm" href="/{{ lang }}/booking">{{ t.btn_book }}</a><button class="btn btn-ghost btn-sm" id="logout">{{ t.logout }}</button></div>
+</div>
+<div class="container cabinet-grid">
+  <div class="panel">
+    <h2>{{ t.my_appointments }}</h2>
+    <div class="tabs"><button class="active" data-filter="upcoming">{{ t.upcoming }}</button><button data-filter="past">{{ t.past }}</button></div>
+    <div id="appointments"><p class="muted">{{ t.loading }}</p></div>
+  </div>
+  <div class="panel">
+    <h2>{{ t.my_consultations }}</h2>
+    <p class="muted">{{ t.consultations_soon }}</p>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}<script src="/static/js/common.js?v=1"></script><script src="/static/js/cabinet.js?v=1"></script>{% endblock %}
