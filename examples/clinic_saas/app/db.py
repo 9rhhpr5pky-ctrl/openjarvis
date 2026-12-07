@@ -129,6 +129,11 @@ CREATE TABLE IF NOT EXISTS slot_overrides (
 CREATE INDEX IF NOT EXISTS ix_override ON slot_overrides(tenant_id, date);
 """
 
+# Колонки, добавленные после первой версии: старые базы обновляются при запуске.
+MIGRATIONS = [
+    ("appointments", "staff_note", "TEXT NOT NULL DEFAULT ''"),   # заметка клиники, клиент не видит
+]
+
 _local = threading.local()
 
 
@@ -145,6 +150,10 @@ def connect(path: str | None = None) -> sqlite3.Connection:
     conn.execute("PRAGMA foreign_keys = ON")
     conn.execute("PRAGMA journal_mode = WAL")
     conn.executescript(SCHEMA)
+    for table, column, ddl in MIGRATIONS:
+        cols = {r[1] for r in conn.execute(f"PRAGMA table_info({table})")}
+        if column not in cols:
+            conn.execute(f"ALTER TABLE {table} ADD COLUMN {column} {ddl}")
     return conn
 
 

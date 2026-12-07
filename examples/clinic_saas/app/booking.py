@@ -189,3 +189,91 @@ def cancel_appointment(db, tenant: dict, appt_id: int, *, client_id: int | None 
         raise BookingError("not_active", "Запись уже не активна")
     db.run("UPDATE appointments SET status = 'cancelled', updated_at = datetime('now') WHERE id = ?", appt_id)
     return get_appointment(db, tenant, appt_id)
+
+
+# --- Операции панели клиники -------------------------------------------------
+
+STATUSES = {"booked", "cancelled", "done", "no_show"}
+
+
+def set_status(db, tenant: dict, appt_id: int, status: str) -> dict:
+    if status not in STATUSES:
+        raise BookingError("bad_status", "Неизвестный статус")
+    appt = get_appointment(db, tenant, appt_id)
+    if not appt:
+        raise BookingError("not_found", "Запись не найдена")
+    if status == "booked" and appt["status"] != "booked":
+        # восстановить можно, только если время ещё свободно
+        busy = db.one("SELECT 1 FROM appointments WHERE doctor_id = ? AND date = ? AND time = ? "
+                      "AND status = 'booked' AND id != ?", appt["doctor_id"], appt["date"], appt["time"], appt_id)
+        if busy:
+            raise BookingError("slot_taken", "Это время уже занято другой записью")
+    db.run("UPDATE appointments SET status = ?, updated_at = datetime('now') WHERE id = ?", status, appt_id)
+    return get_appointment(db, tenant, appt_id)
+
+
+def reschedule(db, tenant: dict, appt_id: int, *, day: str, time_: str, doctor_id: int | None = None) -> dict:
+    appt = get_appointment(db, tenant, appt_id)
+    if not appt:
+        raise BookingError("not_found", "Запись не найдена")
+    if appt["status"] != "booked":
+        raise BookingError("not_active", "Перенести можно только активную запись")
+    doctor = get_doctor(db, tenant, doctor_id or appt["doctor_id"])
+    slot = next((s for s in day_slots(db, tenant, doctor, day, for_staff=True) if s["time"] == time_), None)
+    if not slot or slot["status"] != FREE:
+        raise BookingError("slot_taken", "Это время занято или закрыто")
+    try:
+        db.run("UPDATE appointments SET doctor_id = ?, date = ?, time = ?, updated_at = datetime('now') WHERE id = ?",
+               doctor["id"], day, time_, appt_id)
+    except sqlite3.IntegrityError:
+        raise BookingError("slot_taken", "Это время только что заняли") from None
+    return get_appointment(db, tenant, appt_id)
+
+
+def change_slot(db, tenant: dict, *, doctor_id: int | None, day: str, time_: str | None,
+                action: str, reason: str = "") -> dict:
+    """Закрыть / открыть / вернуть по графику слот (time_) или весь день (time_=None).
+
+    doctor_id=None — для всей клиники (праздник, санитарный день).
+    """
+    _d(day)
+    if time_ is not None:
+        _t(time_)
+    if doctor_id is not None:
+        get_doctor(db, tenant, doctor_id, active_only=False)
+    if action not in ("close", "open", "reset"):
+        raise BookingError("bad_action", "Неизвестное действие")
+    if action == "close" and time_ and doctor_id:
+        if db.one("SELECT 1 FROM appointments WHERE doctor_id = ? AND date = ? AND time = ? AND status = 'booked'",
+                  doctor_id, day, time_):
+            raise BookingError("has_booking", "На это время есть запись: сначала перенесите или отмените её")
+    with db.tx():
+        db.conn.execute("DELETE FROM slot_overrides WHERE tenant_id = ? AND date = ? AND doctor_id IS ? AND time IS ?",
+                        (tenant["id"], day, doctor_id, time_))
+        if action != "reset":
+            db.conn.execute("INSERT INTO slot_overrides(tenant_id, doctor_id, date, time, kind, reason) "
+                            "VALUES (?,?,?,?,?,?)",
+                            (tenant["id"], doctor_id, day, time_, "closed" if action == "close" else "open",
+                             (reason or "")[:200]))
+    affected = 0
+    if action == "close" and time_ is None:
+        sql = "SELECT COUNT(*) AS n FROM appointments WHERE tenant_id = ? AND date = ? AND status = 'booked'"
+        args = [tenant["id"], day]
+        if doctor_id:
+            sql += " AND doctor_id = ?"
+            args.append(doctor_id)
+        affected = db.one(sql, *args)["n"]
+    return {"ok": True, "bookings_on_day": affected}
+
+
+def day_info(db, tenant: dict, doctor: dict, day: str) -> dict:
+    """Состояние дня врача для панели: рабочий ли, закрыт/открыт вручную."""
+    d = _d(day)
+    ov = db.all("SELECT * FROM slot_overrides WHERE tenant_id = ? AND date = ? AND time IS NULL "
+                "AND (doctor_id = ? OR doctor_id IS NULL)", tenant["id"], day, doctor["id"])
+    work_days = {int(x) for x in str(doctor["work_days"]).split(",") if x.strip()}
+    return {
+        "is_workday": d.isoweekday() in work_days,
+        "closed": next(({"reason": o["reason"], "clinic": o["doctor_id"] is None} for o in ov if o["kind"] == "closed"), None),
+        "opened": any(o["kind"] == "open" for o in ov),
+    }

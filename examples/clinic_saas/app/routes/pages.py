@@ -48,6 +48,16 @@ def root(request: Request):
     return RedirectResponse(f"/{lang}/", 302)
 
 
+@router.get("/admin")
+def admin_page(request: Request):
+    t = current_tenant(request)
+    resp = request.app.state.templates.TemplateResponse(request, "admin.html", {
+        "brand": t["settings"].get("brand_ru") or t["name"]})
+    resp.headers["X-Robots-Tag"] = "noindex, nofollow"
+    resp.headers["Cache-Control"] = "no-store"
+    return resp
+
+
 @router.get("/{lang}/")
 def home(request: Request, lang: str):
     ctx = _ctx(request, lang, "home")

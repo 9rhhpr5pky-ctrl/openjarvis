@@ -11,7 +11,7 @@ from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 
 from .db import Database
-from .routes import api_public, pages
+from .routes import api_admin, api_public, pages
 from .seed import seed_demo
 
 BASE = Path(__file__).resolve().parent
@@ -47,7 +47,11 @@ def create_app(db_path: str | None = None, seed: bool = True) -> FastAPI:
         return {"ok": True}
 
     app.mount("/static", StaticFiles(directory=BASE / "static"), name="static")
+    media = api_admin.media_dir()
+    media.mkdir(parents=True, exist_ok=True)
+    app.mount("/media", StaticFiles(directory=media), name="media")  # только публичные фото врачей
     app.include_router(api_public.router)
+    app.include_router(api_admin.router)
     app.include_router(pages.router)
     return app
 
