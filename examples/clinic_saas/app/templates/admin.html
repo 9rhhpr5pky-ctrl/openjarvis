@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Панель — {{ brand }}</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Montserrat:wght@400;500;600;700&display=swap&subset=cyrillic,cyrillic-ext" rel="stylesheet">
+  <link rel="stylesheet" href="/static/css/admin.css?v=1">
+</head>
+<body>
+  <div id="login" class="login-wrap" hidden>
+    <form class="login-card stack" id="login-form">
+      <div><div class="brand">{{ brand }}</div><div class="eyebrow" data-t="panel_title"></div></div>
+      <label class="field"><span data-t="login"></span><input name="login" autocomplete="username" required></label>
+      <label class="field"><span data-t="password"></span><input name="password" type="password" autocomplete="current-password" required></label>
+      <div class="error" id="login-err"></div>
+      <button class="btn" type="submit" data-t="sign_in"></button>
+      <div class="row" style="justify-content:space-between">
+        <div class="lang-switch" data-lang-switch></div>
+        <span class="muted small">Демо: admin / admin123 · ahmetova / surgeon123</span>
+      </div>
+    </form>
+  </div>
+
+  <div id="app" class="app" hidden>
+    <aside class="side">
+      <div class="brand">{{ brand }}</div>
+      <div class="sub" data-t="panel_title"></div>
+      <nav id="nav"></nav>
+      <div class="foot"><b id="me-name"></b><span id="me-role"></span><br>
+        <a href="/ru/" target="_blank" style="color:#cfc6ba" data-t="open_site"></a> ·
+        <a href="#" id="logout" style="color:#cfc6ba" data-t="logout"></a></div>
+    </aside>
+    <main class="main">
+      <div class="topbar"><h1 id="title"></h1><div class="lang-switch" data-lang-switch></div></div>
+      <div id="view"></div>
+    </main>
+  </div>
+  <script src="/static/js/admin.js?v=1"></script>
+</body>
+</html>
