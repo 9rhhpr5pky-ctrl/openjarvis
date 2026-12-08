@@ -15,13 +15,13 @@ PLANS: dict[str, dict] = {
     "pro": {
         "name_ru": "Про", "name_kk": "Про", "price_kzt": 69_000,
         "features": {"site", "booking", "cabinet", "admin_panel",
-                     "photo_consult", "ai_assistant"},
+                     "photo_consult", "ai_assistant", "recovery"},
         "limits": {"doctors": 10, "staff_users": 15},
     },
     "business": {
         "name_ru": "Бизнес", "name_kk": "Бизнес", "price_kzt": 149_000,
         "features": {"site", "booking", "cabinet", "admin_panel",
-                     "photo_consult", "ai_assistant", "custom_domain",
+                     "photo_consult", "ai_assistant", "recovery", "custom_domain",
                      "analytics", "api_access"},
         "limits": {"doctors": None, "staff_users": None},  # None = без ограничений
     },

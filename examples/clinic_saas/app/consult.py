@@ -207,12 +207,18 @@ def create(db, tenant: dict, *, client: dict, name: str, phone: str, description
     return cid
 
 
-def _store(db, tenant, cid, full, thumb, w, h) -> int:
+def write_files(tenant: dict, full: bytes, thumb: bytes) -> str:
+    """Шифрует и сохраняет фото и миниатюру; возвращает случайное имя файла."""
     name = secrets.token_hex(16)
     _path(tenant, "").mkdir(parents=True, exist_ok=True)
     aad = f"{tenant['id']}:{name}".encode()
     _path(tenant, name + ".bin").write_bytes(_encrypt(full, aad + b":full"))
     _path(tenant, name + ".t.bin").write_bytes(_encrypt(thumb, aad + b":thumb"))
+    return name
+
+
+def _store(db, tenant, cid, full, thumb, w, h) -> int:
+    name = write_files(tenant, full, thumb)
     return db.run("INSERT INTO consult_photos(tenant_id, consultation_id, file, width, height) VALUES (?,?,?,?,?)",
                   tenant["id"], cid, name, w, h)
 

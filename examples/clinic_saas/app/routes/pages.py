@@ -28,7 +28,7 @@ def _ctx(request: Request, lang: str, page: str) -> dict:
         "brand": s.get(f"brand_{lang}") or t["name"],
         "s": {k[:-3]: v for k, v in s.items() if k.endswith("_" + lang)} | s,
         "lang_urls": other, "user": current_user(request, t),
-        "features": {f: has_feature(t, f) for f in ("photo_consult", "ai_assistant")},
+        "features": {f: has_feature(t, f) for f in ("photo_consult", "ai_assistant", "recovery")},
         "i18n_json": json.dumps(strings(lang), ensure_ascii=False),
     }
 

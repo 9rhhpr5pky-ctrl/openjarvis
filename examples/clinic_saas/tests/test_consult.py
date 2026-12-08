@@ -53,7 +53,7 @@ def test_guest_creates_consultation_and_account(app, tmp_path):
 
     # На диске — только зашифрованные файлы со случайными именами.
     stored = list((tmp_path / "private").rglob("*.bin"))
-    assert len(stored) == 2 * (1 + 3)  # новое фото + 3 демо-фото, каждое с миниатюрой
+    assert len(stored) == 2 * (1 + 4)  # новое фото + 4 демо-фото, каждое с миниатюрой
     for f in stored:
         data = f.read_bytes()
         assert not data.startswith(b"\xff\xd8") and b"PhoneMaker" not in data

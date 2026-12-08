@@ -11,8 +11,8 @@ from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 
 from .db import Database
-from . import assistant, consult
-from .routes import api_admin, api_assistant, api_consult, api_public, pages
+from . import assistant, consult, recovery
+from .routes import api_admin, api_assistant, api_consult, api_public, api_recovery, pages
 from .seed import seed_demo
 
 BASE = Path(__file__).resolve().parent
@@ -27,6 +27,7 @@ def create_app(db_path: str | None = None, seed: bool = True) -> FastAPI:
     app.state.db = Database(db_path)
     assistant.ensure_schema(app.state.db)
     consult.ensure_schema(app.state.db)
+    recovery.ensure_schema(app.state.db)
     assistant.cleanup(app.state.db)
     app.state.ai_client = assistant.make_client()  # None без ANTHROPIC_API_KEY → упрощённый режим
     if seed and os.environ.get("SEED_DEMO", "1") == "1":
@@ -59,6 +60,7 @@ def create_app(db_path: str | None = None, seed: bool = True) -> FastAPI:
     app.include_router(api_admin.router)
     app.include_router(api_assistant.router)
     app.include_router(api_consult.router)
+    app.include_router(api_recovery.router)
     app.include_router(pages.router)
     return app
 

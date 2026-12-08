@@ -162,6 +162,7 @@ def seed_demo(db, slug: str = "marhatovna", plan: str = "pro") -> int:
                        tid, did, rnd.choice(sids), day, t, rnd.choice(names),
                        f"+7701{rnd.randint(1000000, 9999999)}")
     seed_consultations(db, {"id": tid, "slug": slug}, doctor_ids, service_ids)
+    seed_recoveries(db, {"id": tid, "slug": slug, "settings": SETTINGS}, doctor_ids, service_ids)
     return tid
 
 
@@ -192,7 +193,7 @@ def seed_consultations(db, tenant: dict, doctor_ids: list[int], service_ids: lis
     c1 = consult.create(db, tenant, client=client, name=client["name"], phone=client["login"],
                         description="Здравствуйте! Нависают верхние веки, взгляд стал уставшим. "
                                     "Подойдёт ли мне блефаропластика и можно ли без общего наркоза?",
-                        service_id=service_ids[0], doctor_id=doctor_ids[2], lang="ru",
+                        service_id=service_ids[1], doctor_id=doctor_ids[2], lang="ru",
                         photos=[_demo_image(1), _demo_image(2)])
     consult.add_message(db, consult.get(db, tenant, c1), author="staff", user=surgeon,
                         text="Здравствуйте, Айгерим! По фото видно избыток кожи верхнего века — обычно в таких "
@@ -205,6 +206,44 @@ def seed_consultations(db, tenant: dict, doctor_ids: list[int], service_ids: lis
                    phone="+77020000000", description="Хочу убрать второй подбородок. Какая операция подойдёт "
                    "и сколько длится восстановление?", service_id=None, doctor_id=None, lang="ru",
                    photos=[_demo_image(3)])
+
+
+def seed_recoveries(db, tenant: dict, doctor_ids: list[int], service_ids: list[int]) -> None:
+    """Демо: Айгерим восстанавливается после блефаропластики, у Мадины тревожная отметка."""
+    import json
+    from . import consult, recovery
+    recovery.ensure_schema(db)
+    today = recovery.today(tenant)
+    kim = db.one("SELECT * FROM users WHERE tenant_id = ? AND login = 'kim'", tenant["id"])
+    aigerim = db.one("SELECT id FROM users WHERE tenant_id = ? AND login = '+77010000000'", tenant["id"])["id"]
+    madina = db.one("SELECT id FROM users WHERE tenant_id = ? AND login = '+77020000000'", tenant["id"])["id"]
+
+    r1 = recovery.create(db, tenant, client_id=aigerim, doctor_id=doctor_ids[2], service_id=service_ids[1],
+                         surgery_date=(today - timedelta(days=5)).isoformat(), created_by=kim["id"],
+                         instructions="Первые 3 дня — холодные компрессы по 10 минут каждый час. Спать на высокой "
+                                      "подушке. Не наклоняться и не поднимать тяжёлое 2 недели. Глазные капли — "
+                                      "3 раза в день. Швы не мочить до снятия.")
+    db.run("UPDATE recovery_milestones SET done = 1 WHERE recovery_id = ? AND due_date <= ?", r1, today.isoformat())
+    diary = [(4, 6, 3, 37.2, "Отёк сильный, глаза плохо открываются"), (3, 5, 2, 37.0, ""),
+             (2, 3, 2, 36.8, "Синяки желтеют"), (1, 2, 1, 36.6, "Стало намного легче")]
+    for ago, pain, swell, temp, note in diary:
+        cid = db.run("INSERT INTO recovery_checkins(recovery_id, day, pain, swelling, temperature, note, created_at) "
+                     "VALUES (?,?,?,?,?,?, datetime('now', ?))", r1, (today - timedelta(days=ago)).isoformat(),
+                     pain, swell, temp, note, f"-{ago} days")
+        if ago == 2:
+            full, thumb, w, h = consult.process_image(_demo_image(4))
+            db.run("INSERT INTO recovery_photos(tenant_id, recovery_id, checkin_id, file, width, height) "
+                   "VALUES (?,?,?,?,?,?)", tenant["id"], r1, cid, consult.write_files(tenant, full, thumb), w, h)
+            recovery.reply(db, cid, r1, kim, "Всё идёт по плану: жёлтые синяки — хороший знак. "
+                                              "Продолжайте капли, ждём вас на снятие швов.")
+
+    seitkali = db.one("SELECT * FROM users WHERE tenant_id = ? AND login = 'seitkali'", tenant["id"])
+    r2 = recovery.create(db, tenant, client_id=madina, doctor_id=doctor_ids[1], service_id=service_ids[6],
+                         surgery_date=(today - timedelta(days=3)).isoformat(), created_by=seitkali["id"],
+                         instructions="Компрессионное бельё носить круглосуточно 4 недели. Пить 2 литра воды в день.")
+    db.run("INSERT INTO recovery_checkins(recovery_id, day, pain, swelling, temperature, flags, note, alert) "
+           "VALUES (?,?,?,?,?,?,?,1)", r2, (today - timedelta(days=1)).isoformat(), 6, 2, 38.3,
+           json.dumps(["fever"]), "Вечером знобит, температура 38,3")
 
 
 if __name__ == "__main__":

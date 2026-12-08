@@ -88,7 +88,11 @@ def me(request: Request):
                   "new_online": count("AND source = 'online' AND created_at >= datetime('now', '-1 day')"),
                   "consult_new": db.one("SELECT COUNT(*) AS n FROM consultations WHERE tenant_id = ? AND status = 'new'"
                                         + (" AND (doctor_id IS NULL OR doctor_id = ?)" if u["role"] == "surgeon" else ""),
-                                        t["id"], *([u["doctor_id"]] if u["role"] == "surgeon" else []))["n"]},
+                                        t["id"], *([u["doctor_id"]] if u["role"] == "surgeon" else []))["n"],
+                  "recovery_alerts": db.one("SELECT COUNT(*) AS n FROM recovery_checkins c JOIN recoveries r ON r.id = c.recovery_id "
+                                            "WHERE r.tenant_id = ? AND r.status = 'active' AND c.alert = 1 AND c.alert_seen = 0"
+                                            + (" AND r.doctor_id = ?" if u["role"] == "surgeon" else ""),
+                                            t["id"], *([u["doctor_id"]] if u["role"] == "surgeon" else []))["n"]},
     }
 
 

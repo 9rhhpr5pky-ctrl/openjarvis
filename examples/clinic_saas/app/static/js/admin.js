@@ -48,6 +48,17 @@
       log_view: "открыл(а)", log_reply: "ответил(а)", log_status: "сменил(а) статус", log_assign: "назначил(а) хирурга",
       c_consent: "Согласие на обработку фото", c_client: "Клиент", c_secure: "Фото зашифрованы и доступны только сотрудникам клиники. Не пересылайте их в мессенджеры.",
       st_consult: "фото-заявок ждут ответа", c_status_new: "Ждёт ответа", c_status_answered: "Отвечено", c_status_closed: "Завершена",
+      nav_recovery: "Восстановление", r_active: "Сейчас восстанавливаются", r_finished: "Завершённые", r_new: "Начать сопровождение",
+      r_hint: "Пациент каждый день отмечает самочувствие в личном кабинете. Тревожные отметки поднимаются наверх.",
+      r_patient: "Пациент", r_day: "День", r_last: "Последняя отметка", r_next: "Следующий визит", r_alert: "требует внимания",
+      r_pain: "Боль", r_swelling: "Отёк", r_sw: ["нет", "слабый", "средний", "сильный"], r_no_today: "сегодня не отметился",
+      r_empty: "Пока никого нет", r_phone: "Телефон пациента (личный кабинет)", r_date: "Дата операции",
+      r_memo: "Памятка пациенту", r_memo_ph: "Режим, лекарства, что нельзя делать…",
+      r_plan_auto: "План визитов создастся автоматически: звонок на 1-й день, снятие швов на 7-й, осмотры через 1, 3 и 6 месяцев.",
+      r_start: "Начать", r_diary: "Дневник", r_plan: "План визитов", r_ms_ph: "Новый визит", r_reply_ph: "Ответ пациенту",
+      r_no_entries: "Отметок пока нет", r_finish: "Завершить сопровождение", r_reopen: "Вернуть в работу",
+      r_delete: "Удалить с фото", r_delete_confirm: "Удалить сопровождение вместе с дневником и фото?",
+      st_recovery: "тревожных отметок после операций",
       saved: "Сохранено", error: "Ошибка", wd: ["Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Вс"],
       months: ["января", "февраля", "марта", "апреля", "мая", "июня", "июля", "августа", "сентября", "октября", "ноября", "декабря"],
       wd_full: ["понедельник", "вторник", "среда", "четверг", "пятница", "суббота", "воскресенье"],
@@ -100,6 +111,17 @@
       log_view: "ашты", log_reply: "жауап берді", log_status: "мәртебені өзгертті", log_assign: "хирургті тағайындады",
       c_consent: "Фотоны өңдеуге келісім", c_client: "Клиент", c_secure: "Фотолар шифрланған және тек клиника қызметкерлеріне қолжетімді. Оларды мессенджерлерге жібермеңіз.",
       st_consult: "фото-өтінім жауап күтуде", c_status_new: "Жауап күтуде", c_status_answered: "Жауап берілді", c_status_closed: "Аяқталды",
+      nav_recovery: "Қалпына келу", r_active: "Қазір қалпына келуде", r_finished: "Аяқталған", r_new: "Сүйемелдеуді бастау",
+      r_hint: "Пациент күн сайын жеке кабинетте әл-ауқатын белгілейді. Алаңдатарлық белгілер жоғарыға шығады.",
+      r_patient: "Пациент", r_day: "Күн", r_last: "Соңғы белгі", r_next: "Келесі келу", r_alert: "назар қажет",
+      r_pain: "Ауырсыну", r_swelling: "Ісік", r_sw: ["жоқ", "әлсіз", "орташа", "қатты"], r_no_today: "бүгін белгілемеді",
+      r_empty: "Әзірге ешкім жоқ", r_phone: "Пациент телефоны (жеке кабинет)", r_date: "Ота күні",
+      r_memo: "Пациентке жадынама", r_memo_ph: "Тәртіп, дәрілер, не істеуге болмайды…",
+      r_plan_auto: "Келу жоспары автоматты түрде жасалады: 1-күні қоңырау, 7-күні тігісті алу, 1, 3 және 6 айдан кейін тексеру.",
+      r_start: "Бастау", r_diary: "Күнделік", r_plan: "Келу жоспары", r_ms_ph: "Жаңа келу", r_reply_ph: "Пациентке жауап",
+      r_no_entries: "Әзірге белгілер жоқ", r_finish: "Сүйемелдеуді аяқтау", r_reopen: "Жұмысқа қайтару",
+      r_delete: "Фотосымен жою", r_delete_confirm: "Сүйемелдеуді күнделігі мен фотосымен жоясыз ба?",
+      st_recovery: "отадан кейінгі алаңдатарлық белгі",
       saved: "Сақталды", error: "Қате", wd: ["Дс", "Сс", "Ср", "Бс", "Жм", "Сб", "Жс"],
       months: ["қаңтар", "ақпан", "наурыз", "сәуір", "мамыр", "маусым", "шілде", "тамыз", "қыркүйек", "қазан", "қараша", "желтоқсан"],
       wd_full: ["дүйсенбі", "сейсенбі", "сәрсенбі", "бейсенбі", "жұма", "сенбі", "жексенбі"],
@@ -168,7 +190,7 @@
   const svcName = s => (lang === "kk" && s.name_kk) || s.name_ru;
 
   const NAV = [
-    ["schedule", "◷", false], ["clients", "☺", false], ["consult", "◩", false],
+    ["schedule", "◷", false], ["clients", "☺", false], ["consult", "◩", false], ["recovery", "♡", false],
     ["services", "₸", true], ["doctors", "✚", true], ["users", "⚿", true], ["settings", "⚙", true],
   ];
 
@@ -185,7 +207,7 @@
     $("#me-name").textContent = S.me.user.name;
     $("#me-role").textContent = t("role_" + S.me.user.role);
     $("#nav").innerHTML = NAV.filter(([, , adm]) => !adm || isAdmin()).map(([k, ico]) =>
-      `<button data-v="${k}" class="${k === S.view ? "active" : ""}"><span class="ico">${ico}</span>${esc(t("nav_" + k))}${k === "consult" && S.me.stats && S.me.stats.consult_new ? `<span class="nav-count">${S.me.stats.consult_new}</span>` : ""}</button>`).join("");
+      `<button data-v="${k}" class="${k === S.view ? "active" : ""}"><span class="ico">${ico}</span>${esc(t("nav_" + k))}${k === "consult" && S.me.stats && S.me.stats.consult_new ? `<span class="nav-count">${S.me.stats.consult_new}</span>` : ""}${k === "recovery" && S.me.stats && S.me.stats.recovery_alerts ? `<span class="nav-count alert">${S.me.stats.recovery_alerts}</span>` : ""}</button>`).join("");
     $$("#nav button").forEach(b => b.onclick = () => show(b.dataset.v));
   }
 
@@ -220,7 +242,8 @@
     let html = `<div class="stats"><div class="stat"><b>${st.today}</b><span>${esc(t("st_today"))}</span></div>
       <div class="stat"><b>${st.week}</b><span>${esc(t("st_week"))}</span></div>
       <div class="stat"><b>${st.new_online}</b><span>${esc(t("st_new"))}</span></div>
-      ${S.me.clinic.features.includes("photo_consult") ? `<div class="stat click" data-goconsult><b>${st.consult_new}</b><span>${esc(t("st_consult"))}</span></div>` : ""}</div>
+      ${S.me.clinic.features.includes("photo_consult") ? `<div class="stat click" data-goconsult><b>${st.consult_new}</b><span>${esc(t("st_consult"))}</span></div>` : ""}
+      ${S.me.clinic.features.includes("recovery") ? `<div class="stat click ${st.recovery_alerts ? "alert" : ""}" data-gorecovery><b>${st.recovery_alerts}</b><span>${esc(t("st_recovery"))}</span></div>` : ""}</div>
       <div class="toolbar">
         <button class="icon-btn" data-shift="-1" aria-label="prev">‹</button>
         <div class="date-label">${esc(human(S.date))}</div>
@@ -271,6 +294,7 @@
     $$("[data-shift]", v).forEach(b => b.onclick = () => { const d = parse(S.date); d.setDate(d.getDate() + Number(b.dataset.shift)); S.date = iso(d); show("schedule"); });
     $("[data-today]", v).onclick = () => { S.date = S.me.clinic.today; show("schedule"); };
     const gc = $("[data-goconsult]", v); if (gc) gc.onclick = () => show("consult");
+    const gr = $("[data-gorecovery]", v); if (gr) gr.onclick = () => show("recovery");
     $("[data-pick]", v).onchange = e => { if (e.target.value) { S.date = e.target.value; show("schedule"); } };
     const f = $("[data-filter]", v); if (f) f.onchange = () => { S.doctorFilter = f.value; show("schedule"); };
     const cb = $("[data-clinic]", v);
@@ -502,6 +526,128 @@
       await api(`/api/admin/consultations/${id}`, { method: "DELETE" }); await done(); }); };
   }
 
+  // ---------- Восстановление после операций ----------
+  const painCls = p => p >= 7 ? "cancelled" : p >= 4 ? "c-new" : "booked";
+
+  async function viewRecovery() {
+    if (!S.me.clinic.features.includes("recovery")) {
+      $("#view").innerHTML = `<div class="card placeholder"><div class="big">♡</div><p>${esc(t("consult_plan"))}</p></div>`;
+      return;
+    }
+    if (!S.doctors.length) await loadRefs();
+    S.rFilter = S.rFilter || "active";
+    const rows = await api(`/api/admin/recoveries?lang=${lang}&status=${S.rFilter}`);
+    $("#view").innerHTML = `<div class="toolbar">
+        ${["active", "finished"].map(f => `<button class="btn ${f === S.rFilter ? "" : "ghost"} sm" data-rf="${f}">${esc(t("r_" + f))}</button>`).join("")}
+        <button class="btn sm" data-new style="margin-left:auto">+ ${esc(t("r_new"))}</button></div>
+      <p class="muted small" style="margin-top:0">${esc(t("r_hint"))}</p>
+      ${rows.length ? `<table class="table responsive"><thead><tr><th>${esc(t("r_patient"))}</th><th>${esc(t("r_day"))}</th>
+        <th>${esc(t("service"))}</th><th>${esc(t("r_last"))}</th><th>${esc(t("r_next"))}</th></tr></thead><tbody>` +
+        rows.map(r => `<tr class="click${r.alerts ? " r-alert" : ""}" data-r="${r.id}">
+          <td><b>${esc(r.client_name)}</b><br><span class="muted small">${esc(fmtPhone(r.client_phone))}</span></td>
+          <td>${r.day_n >= 0 ? r.day_n : "—"}</td>
+          <td>${esc(r.service || "—")}<br><span class="muted small">${esc(r.doctor)}</span></td>
+          <td>${r.alerts ? `<span class="badge cancelled">⚠ ${esc(t("r_alert"))}</span> ` : ""}
+            ${r.last_pain !== null ? `<span class="badge ${painCls(r.last_pain)}">${esc(t("r_pain"))} ${r.last_pain}/10</span>` : ""}
+            ${r.no_checkin_today && S.rFilter === "active" ? `<br><span class="muted small">${esc(t("r_no_today"))}</span>` : ""}</td>
+          <td>${r.next_due ? esc(short(r.next_due)) : "—"}</td></tr>`).join("") + `</tbody></table>`
+        : `<p class="muted">${esc(t("r_empty"))}</p>`}`;
+    $$("[data-rf]").forEach(b => b.onclick = () => { S.rFilter = b.dataset.rf; show("recovery"); });
+    $$("[data-r]").forEach(tr => tr.onclick = () => recoveryModal(Number(tr.dataset.r)).catch(e => toast(e.message, true)));
+    $("[data-new]").onclick = newRecovery;
+  }
+
+  function newRecovery() {
+    const today = S.me.clinic.today;
+    const m = modal(t("r_new"), `<form class="stack" data-f>
+      <label class="field"><span>${esc(t("r_phone"))}</span><input name="phone" type="tel" required placeholder="+7 7XX XXX XX XX"></label>
+      ${isAdmin() ? `<label class="field"><span>${esc(t("doctor"))}</span><select name="doctor_id">${S.doctors.filter(d => d.active).map(d => `<option value="${d.id}">${esc(docName(d))}</option>`).join("")}</select></label>` : ""}
+      <label class="field"><span>${esc(t("service"))}</span><select name="service_id"><option value="">—</option>${S.services.filter(s => s.active).map(s => `<option value="${s.id}">${esc(svcName(s))}</option>`).join("")}</select></label>
+      <label class="field"><span>${esc(t("r_date"))}</span><input name="surgery_date" type="date" value="${today}" required></label>
+      <label class="field"><span>${esc(t("r_memo"))}</span><textarea name="instructions" rows="5" placeholder="${esc(t("r_memo_ph"))}"></textarea></label>
+      <p class="muted small" style="margin:0">${esc(t("r_plan_auto"))}</p>
+      <div class="error" data-err></div>
+      <button class="btn" type="submit">${esc(t("r_start"))}</button></form>`);
+    $("[data-f]", m.el).onsubmit = e => {
+      e.preventDefault();
+      const f = e.target;
+      busy(f.querySelector("[type=submit]"), async () => {
+        try {
+          const res = await api("/api/admin/recoveries", { method: "POST", body: {
+            phone: f.phone.value, doctor_id: f.doctor_id ? Number(f.doctor_id.value) : null,
+            service_id: f.service_id.value ? Number(f.service_id.value) : null,
+            surgery_date: f.surgery_date.value, instructions: f.instructions.value } });
+          m.close(); S.rFilter = "active"; await show("recovery"); recoveryModal(res.id);
+        } catch (ex) { $("[data-err]", m.el).textContent = ex.message; }
+      });
+    };
+  }
+
+  async function recoveryModal(id) {
+    const r = await api(`/api/admin/recoveries/${id}?lang=${lang}`);
+    const sw = t("r_sw");
+    const entries = r.checkins.map(c => `<div class="r-entry${c.alert ? " alert" : ""}">
+      <div class="row" style="gap:6px"><b>${esc(short(c.day))}</b>
+        <span class="badge ${painCls(c.pain)}">${esc(t("r_pain"))} ${c.pain}/10</span>
+        <span class="badge">${esc(t("r_swelling"))}: ${esc(sw[c.swelling])}</span>
+        ${c.temperature ? `<span class="badge ${c.temperature >= 38 ? "cancelled" : ""}">${c.temperature} °C</span>` : ""}</div>
+      ${c.flag_labels.length ? `<div class="r-flags">⚠ ${c.flag_labels.map(esc).join("; ")}</div>` : ""}
+      ${c.note ? `<div>${nl2br(c.note)}</div>` : ""}
+      ${c.photos.length ? `<div class="r-photos">${c.photos.map(p => `<a href="/api/recovery-photos/${p}" target="_blank" rel="noopener"><img alt="" src="/api/recovery-photos/${p}?thumb=1"></a>`).join("")}</div>` : ""}
+      ${c.reply ? `<div class="c-msg staff"><div class="who">${esc(c.reply_by)}</div>${nl2br(c.reply)}</div>`
+        : `<form class="row" data-reply="${c.id}" style="gap:8px"><input class="input" style="flex:1;min-width:200px" placeholder="${esc(t("r_reply_ph"))}" required>
+           <button class="btn sm" type="submit">${esc(t("c_send"))}</button></form>`}
+    </div>`).join("") || `<p class="muted">${esc(t("r_no_entries"))}</p>`;
+    const body = `<dl class="kv"><dt>${esc(t("r_patient"))}</dt><dd><b>${esc(r.client_name)}</b> · <a href="tel:${esc(r.client_phone)}">${esc(fmtPhone(r.client_phone))}</a> ·
+        <a href="https://wa.me/${esc(r.client_phone.replace("+", ""))}" target="_blank" rel="noopener">WhatsApp</a></dd>
+      <dt>${esc(t("r_date"))}</dt><dd>${esc(short(r.surgery_date))} · ${esc(t("r_day"))} ${r.day_n}</dd>
+      <dt>${esc(t("service"))}</dt><dd>${esc(r.service || "—")} · ${esc(r.doctor || "")}</dd></dl>
+      <div class="r-cols"><div><div class="section-title">${esc(t("r_diary"))}</div>${entries}</div>
+      <div>
+        <div class="section-title">${esc(t("r_memo"))}</div>
+        <textarea class="input" rows="5" data-memo>${esc(r.instructions)}</textarea>
+        <button class="btn ghost sm" data-save-memo style="margin-top:8px">${esc(t("save"))}</button>
+        <div class="section-title" style="margin-top:20px">${esc(t("r_plan"))}</div>
+        <div class="r-plan">${r.milestones.map(m => `<label class="r-ms${m.overdue ? " overdue" : ""}"><input type="checkbox" data-ms="${m.id}" ${m.done ? "checked" : ""}>
+          <span><b>${esc(short(m.due_date))}</b> — ${esc(m.title)}</span></label>`).join("")}</div>
+        <form class="row" data-add-ms style="gap:6px;margin-top:8px"><input class="input" name="mtitle" placeholder="${esc(t("r_ms_ph"))}" required style="flex:1;min-width:140px">
+          <input class="input" type="date" name="due" required style="width:auto"><button class="btn ghost sm" type="submit">${esc(t("add"))}</button></form>
+      </div></div>
+      <div class="row" style="margin-top:20px;gap:8px">
+        <button class="btn ghost sm" data-status>${esc(t(r.status === "active" ? "r_finish" : "r_reopen"))}</button>
+        ${isAdmin() ? `<button class="btn ghost sm danger" data-del style="margin-left:auto">${esc(t("r_delete"))}</button>` : ""}</div>`;
+    const m = modal(r.client_name, body, { wide: true });
+    const reload = async () => { m.close(); S.me = await api("/api/admin/me"); await show("recovery"); recoveryModal(id); };
+    $$("[data-reply]", m.el).forEach(f => f.onsubmit = e => {
+      e.preventDefault();
+      busy(f.querySelector("button"), async () => {
+        await api(`/api/admin/recoveries/${id}/checkins/${f.dataset.reply}/reply`, { method: "POST", body: { text: f.querySelector("input").value } });
+        toast(t("saved")); await reload();
+      });
+    });
+    $("[data-save-memo]", m.el).onclick = e => busy(e.target, async () => {
+      await api(`/api/admin/recoveries/${id}/instructions`, { method: "POST", body: { instructions: $("[data-memo]", m.el).value } });
+      toast(t("saved"));
+    });
+    $$("[data-ms]", m.el).forEach(cb => cb.onchange = () => api(`/api/admin/recoveries/${id}/milestones/${cb.dataset.ms}`,
+      { method: "POST", body: { done: cb.checked } }).then(() => toast(t("saved"))).catch(e => toast(e.message, true)));
+    $("[data-add-ms]", m.el).onsubmit = e => {
+      e.preventDefault();
+      const f = e.target;
+      busy(f.querySelector("button"), async () => {
+        await api(`/api/admin/recoveries/${id}/milestones`, { method: "POST", body: { title: f.mtitle.value, due_date: f.due.value } });
+        await reload();
+      });
+    };
+    $("[data-status]", m.el).onclick = e => busy(e.target, async () => {
+      await api(`/api/admin/recoveries/${id}/status`, { method: "POST", body: { status: r.status === "active" ? "finished" : "active" } });
+      m.close(); await show("recovery");
+    });
+    const del = $("[data-del]", m.el);
+    if (del) del.onclick = e => { if (confirm(t("r_delete_confirm"))) busy(e.target, async () => {
+      await api(`/api/admin/recoveries/${id}`, { method: "DELETE" }); m.close(); await show("recovery"); }); };
+  }
+
   // ---------- Услуги ----------
   async function viewServices() {
     await loadRefs();
@@ -673,7 +819,7 @@
     };
   }
 
-  const VIEWS = { schedule: viewSchedule, clients: viewClients, consult: viewConsult, services: viewServices,
+  const VIEWS = { schedule: viewSchedule, clients: viewClients, consult: viewConsult, recovery: viewRecovery, services: viewServices,
                   doctors: viewDoctors, users: viewUsers, settings: viewSettings };
 
   // ---------- Вход ----------

@@ -205,3 +205,18 @@ a { color: inherit; }
   .c-photos { grid-template-columns: repeat(3, 1fr); }
   .c-list { grid-template-columns: 1fr; }
 }
+
+/* ---------- Восстановление ---------- */
+.nav-count.alert { background: var(--danger); }
+.stat.alert b { color: var(--danger); }
+tr.r-alert td:first-child { box-shadow: inset 3px 0 0 var(--danger); }
+.r-cols { display: grid; grid-template-columns: 1.4fr 1fr; gap: 24px; }
+.r-entry { border-bottom: 1px solid var(--line); padding: 12px 0; display: grid; gap: 8px; font-size: 14px; }
+.r-entry.alert { border-left: 3px solid var(--danger); padding-left: 10px; }
+.r-flags { color: var(--danger); font-weight: 600; font-size: 13px; }
+.r-photos { display: flex; gap: 6px; }
+.r-photos img { width: 64px; height: 84px; object-fit: cover; border-radius: 8px; display: block; }
+.r-plan { display: grid; gap: 8px; font-size: 13px; }
+.r-ms { display: flex; gap: 8px; align-items: flex-start; cursor: pointer; }
+.r-ms.overdue b { color: var(--danger); }
+@media (max-width: 760px) { .r-cols { grid-template-columns: 1fr; } }
