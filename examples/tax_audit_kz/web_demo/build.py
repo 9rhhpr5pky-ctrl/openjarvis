@@ -1,11 +1,14 @@
-"""Собрать веб-демо в один HTML-файл: python web_demo/build.py → web_demo/dist/index.html
+"""Собрать веб-демо: python web_demo/build.py [папка Pyodide] → web_demo/dist/
 
 Берёт интерфейс static/index.html без изменений и добавляет к нему:
 исходники Python (их выполняет Pyodide в браузере), подмену fetch (shim.js),
 экран загрузки и окно отчёта.
 """
 
+import base64
 import json
+import shutil
+import sys
 from pathlib import Path
 
 HERE = Path(__file__).parent
@@ -33,14 +36,21 @@ BEFORE_MAIN = """<div id="reportModal" class="hidden"><div class="sheet"><style 
 <div class="bar"><button id="reportSave" class="primary">Скачать отчёт (HTML)</button><button id="reportClose">Закрыть</button></div>
 <div id="reportBody"></div></div></div>
 <script type="application/json" id="py-sources">{sources}</script>
-<script src="https://cdn.jsdelivr.net/pyodide/v0.27.7/full/pyodide.js"></script>
 <script>
 {shim}
 </script>
 """
 
 
-def build() -> Path:
+PYODIDE_CDN = "https://cdn.jsdelivr.net/pyodide/v0.27.7/full/"
+# Файлы Pyodide, которые кладутся рядом со страницей (просмотрщик артефактов
+# может не пускать к внешним CDN): ядро из npm-пакета pyodide@0.27.7 и пакет
+# sqlite3 из полного выпуска Pyodide 0.27.7.
+PYODIDE_FILES = ["pyodide.js", "pyodide.asm.js", "pyodide.asm.wasm", "python_stdlib.zip",
+                 "pyodide-lock.json", "sqlite3-1.0.0-cp312-cp312-pyodide_2024_0_wasm32.whl"]
+
+
+def build(pyodide_dir: str | None = None) -> Path:
     html = (APP / "static" / "index.html").read_text(encoding="utf-8")
     sources = {p.name: p.read_text(encoding="utf-8") for p in PY_FILES}
     sources_json = json.dumps(sources, ensure_ascii=False).replace("<", "\\u003c")
@@ -48,13 +58,28 @@ def build() -> Path:
                         "<title>Налоговый аудит РК — демо</title>\n" + HEAD_EXTRA, 1)
     html = html.replace("<body>\n", "<body>\n" + BODY_START, 1)
     main = html.rindex("<script>")
+    url = "pyodide/" if pyodide_dir else PYODIDE_CDN
+    shim = (HERE / "shim.js").read_text(encoding="utf-8").replace("__PYODIDE_URL__", url)
     html = html[:main] + BEFORE_MAIN.format(
-        sources=sources_json, shim=(HERE / "shim.js").read_text(encoding="utf-8")) + html[main:]
+        sources=sources_json, shim=shim) + html[main:]
     out = HERE / "dist" / "index.html"
-    out.parent.mkdir(exist_ok=True)
+    if out.parent.exists():
+        shutil.rmtree(out.parent)
+    out.parent.mkdir()
+    if pyodide_dir:
+        (out.parent / "pyodide").mkdir()
+        for name in PYODIDE_FILES:
+            src, dst = Path(pyodide_dir) / name, out.parent / "pyodide" / name
+            if name.endswith((".zip", ".whl")):
+                # Артефакты не отдают архивы: кладём их текстом (base64),
+                # а shim.js разворачивает обратно, когда Pyodide их запросит.
+                dst.with_name(name + ".b64.txt").write_bytes(base64.b64encode(src.read_bytes()))
+            else:
+                shutil.copy(src, dst)
     out.write_text(html, encoding="utf-8")
     return out
 
 
 if __name__ == "__main__":
-    print(build())
+    # python web_demo/build.py [папка с файлами Pyodide]
+    print(build(sys.argv[1] if len(sys.argv) > 1 else None))

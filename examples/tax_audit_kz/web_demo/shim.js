@@ -1,17 +1,25 @@
 // Веб-демо: вместо сервера запросы /api/* обрабатывает Python в браузере (Pyodide),
 // а ИИ — Claude, встроенный в страницу артефакта.
 {
-  const PYODIDE = "https://cdn.jsdelivr.net/pyodide/v0.27.7/full/";
+  const PYODIDE = new URL("__PYODIDE_URL__", location.href).href;
   const SOURCES = JSON.parse(document.getElementById("py-sources").textContent);
   const loader = document.getElementById("pyLoading");
   const loaderText = document.getElementById("pyLoadingText");
   const step = t => { loaderText.textContent = t; };
 
   const ready = (async () => {
-    step("Загружаю Python в браузер… (≈10 МБ, только при первом открытии)");
+    step("Загружаю Python в браузер… (≈14 МБ, только при первом открытии)");
+    // pyodide.js подключаем после подмены fetch ниже, иначе он запомнит исходный fetch.
+    await new Promise((resolve, reject) => {
+      const tag = document.createElement("script");
+      tag.src = PYODIDE + "pyodide.js";
+      tag.onload = resolve;
+      tag.onerror = () => reject(new Error("файлы Python не загрузились"));
+      document.head.append(tag);
+    });
     const py = await loadPyodide({ indexURL: PYODIDE });
     step("Подключаю базу данных…");
-    await py.loadPackage("sqlite3");
+    await py.loadPackage("sqlite3", { messageCallback: () => {} });
     for (const [name, code] of Object.entries(SOURCES)) py.FS.writeFile(name, code);
     step("Запускаю программу и демо-компанию…");
     py.runPython("import sys; sys.path.insert(0, '.')");
@@ -56,7 +64,18 @@
   }
 
   const realFetch = window.fetch.bind(window);
+  // Архивы Pyodide лежат рядом со страницей текстом (base64): разворачиваем их на лету.
+  async function archiveFromText(url) {
+    const r = await realFetch(url + ".b64.txt");
+    if (!r.ok) return r;
+    const bin = atob((await r.text()).trim());
+    const bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    return new Response(bytes, { status: 200, headers: { "Content-Type": "application/octet-stream" } });
+  }
   window.fetch = async (input, opts = {}) => {
+    const href = typeof input === "string" ? input : input instanceof URL ? input.href : input?.url || "";
+    if (href.startsWith(PYODIDE) && /\.(zip|whl)$/.test(href) && !PYODIDE.startsWith("https://cdn.")) return archiveFromText(href);
     if (typeof input !== "string" || !(input.startsWith("/api/") || input.startsWith("/report"))) return realFetch(input, opts);
     const url = new URL(input, "https://demo.local");
     const method = (opts.method || "GET").toUpperCase();

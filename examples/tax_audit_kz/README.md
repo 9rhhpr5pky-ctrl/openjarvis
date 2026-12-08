@@ -20,8 +20,15 @@
 в страницу-артефакт claude.ai.
 
 ```bash
-python web_demo/build.py   # → web_demo/dist/index.html
+python web_demo/build.py                 # → web_demo/dist/, Pyodide грузится с CDN
+python web_demo/build.py путь/к/pyodide  # → файлы Pyodide кладутся рядом со страницей
 ```
+
+Для артефакта claude.ai нужен второй вариант: просмотрщик не пускает
+страницу к внешним CDN и не отдаёт архивы. Папка Pyodide — это npm-пакет
+`pyodide@0.27.7` плюс файл `sqlite3-…whl` из полного выпуска Pyodide 0.27.7.
+Архивы (`python_stdlib.zip`, `.whl`) сборщик сохраняет текстом в base64, а
+страница при загрузке разворачивает их обратно.
 
 Подмену серверного API в браузере выполняют `web_demo/webdemo.py` (Python)
 и `web_demo/shim.js` (JavaScript). Интерфейс `static/index.html` используется
