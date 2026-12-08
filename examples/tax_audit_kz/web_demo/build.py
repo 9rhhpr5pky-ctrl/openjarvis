@@ -30,7 +30,7 @@ HEAD_EXTRA = """<meta name="claude:search" content="Интерактивное �
 """
 
 BODY_START = """<div id="pyLoading"><div class="spin"></div><b>Налоговый аудит РК — демо</b><div id="pyLoadingText" class="muted">Загрузка…</div></div>
-<div class="demo-banner"><b>Демо.</b> Программа работает прямо в браузере. Данные хранятся только в этой вкладке и пропадут после её закрытия. Можно загрузить и свою выписку: она никуда не отправляется, а ИИ получает данные со скрытыми названиями и БИН/ИИН.</div>
+<div class="demo-banner" data-i18n="demo_banner"><b>Демо.</b> Программа работает прямо в браузере. Данные хранятся только в этой вкладке и пропадут после её закрытия. Можно загрузить и свою выписку: она никуда не отправляется, а ИИ получает данные со скрытыми названиями и БИН/ИИН.</div>
 """
 
 BEFORE_MAIN = """<div id="reportModal" class="hidden"><div class="sheet"><style id="reportCss"></style>
@@ -63,6 +63,8 @@ def build(pyodide_dir: str | None = None) -> Path:
     shim = (HERE / "shim.js").read_text(encoding="utf-8").replace("__PYODIDE_URL__", url)
     html = html[:main] + BEFORE_MAIN.format(
         sources=sources_json, shim=shim) + html[main:]
+    i18n = (APP / "static" / "i18n_kk.js").read_text(encoding="utf-8").replace("</", "<\\/")
+    html = html.replace('<script src="i18n_kk.js"></script>', "<script>\n" + i18n + "\n</script>", 1)
     out = HERE / "dist" / "index.html"
     if out.parent.exists():
         shutil.rmtree(out.parent)

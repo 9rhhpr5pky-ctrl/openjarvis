@@ -461,5 +461,38 @@ class NoticeTests(unittest.TestCase):
             ai.notice_messages(self.r, [], None, "  ", ai.Masker(True))
 
 
+class PortfolioTests(unittest.TestCase):
+    def test_portfolio(self):
+        a = t.Auditor(":memory:")
+        a.load_demo(2026)
+        a.save_company({"name": "ИП Новый", "bin": PERSON, "entity_type": "ip"})
+        p = a.portfolio(2026, today=date(2026, 12, 8))
+        first, second = p["companies"]
+        self.assertEqual(first["risk"]["level"], "high")          # рискованные — сверху
+        self.assertEqual(first["debt"], 613_356)
+        self.assertTrue(first["notices"])
+        self.assertEqual([x["code"] for x in second["todo"]],
+                         ["no_bank", "no_esf", "no_ledger", "no_decl"])
+        self.assertEqual(p["totals"]["companies"], 2)
+        self.assertEqual(p["totals"]["need_data"], 1)
+
+    def test_stale_bank(self):
+        a = t.Auditor(":memory:")
+        c = a.save_company({"name": "X", "bin": OWN})
+        a.import_rows(c["id"], [{"date": "2026-01-10", "amount": 1000.0, "direction": "in",
+                                 "counterparty": "", "cp_id": "", "purpose": "Оплата № 1"}])
+        p = a.portfolio(2026, today=date(2026, 6, 1))
+        self.assertEqual(p["companies"][0]["todo"][0], {"code": "stale_bank", "date": "2026-01-10"})
+
+
+class LangTests(unittest.TestCase):
+    def test_with_lang(self):
+        msgs = [{"role": "user", "content": "вопрос"}]
+        self.assertIs(ai.with_lang(msgs, "ru"), msgs)
+        kk = ai.with_lang(msgs, "kk")
+        self.assertIn("казахском", kk[-1]["content"])
+        self.assertEqual(msgs[0]["content"], "вопрос")  # исходник не меняется
+
+
 if __name__ == "__main__":
     unittest.main()

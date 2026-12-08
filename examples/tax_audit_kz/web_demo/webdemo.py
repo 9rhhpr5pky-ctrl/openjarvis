@@ -87,6 +87,8 @@ def _route(method: str, path: str, q: dict, b: dict):
         if method == "POST":
             return A.set_watchlist(b.get("company_id"), b.get("text", ""))
         return A.watchlist(cid)
+    if path == "/api/portfolio":
+        return A.portfolio(q.get("year") or date.today().year)
     if path == "/api/analysis":
         return A.analyze(cid, q.get("year"))
     if path == "/api/ai/reports":
@@ -105,9 +107,9 @@ def _route(method: str, path: str, q: dict, b: dict):
 
 
 # ------------------------------------------------------------------- ИИ
-def _with_system(msgs: list[dict]) -> list[dict]:
+def _with_system(msgs: list[dict], lang: str | None = None) -> list[dict]:
     """Claude страницы принимает только диалог: инструкции — в первое сообщение."""
-    out = [dict(x) for x in msgs]
+    out = ai.with_lang(msgs, lang)
     out[0]["content"] = ai.SYSTEM_PROMPT + "\n\n" + out[0]["content"]
     return out
 
@@ -123,13 +125,13 @@ def ai_prepare(kind: str, body_json: str) -> str:
             msgs = ai.report_messages(A.analyze(cid, year),
                                       A.transactions(cid, year, limit=1_000_000), m)
             _pending[token] = (kind, m, cid, year)
-            out = {"token": token, "batches": [_with_system(msgs)]}
+            out = {"token": token, "batches": [_with_system(msgs, b.get("lang"))]}
         elif kind == "ask":
             msgs = ai.ask_messages(A.analyze(cid, year),
                                    A.transactions(cid, year, limit=1_000_000),
                                    b.get("question", ""), b.get("history"), m)
             _pending[token] = (kind, m, cid, year)
-            out = {"token": token, "batches": [_with_system(msgs)]}
+            out = {"token": token, "batches": [_with_system(msgs, b.get("lang"))]}
         elif kind == "notice":
             a = A.analyze(cid, year)
             notice = None
@@ -141,7 +143,7 @@ def ai_prepare(kind: str, body_json: str) -> str:
             msgs = ai.notice_messages(a, A.transactions(cid, year, limit=1_000_000), notice,
                                       b.get("text", ""), m)
             _pending[token] = (kind, m, cid, year)
-            out = {"token": token, "batches": [_with_system(msgs)]}
+            out = {"token": token, "batches": [_with_system(msgs, b.get("lang"))]}
         elif kind == "classify":
             todo = [t for t in A.transactions(cid, year, limit=1_000_000)
                     if t["category_source"] == "default"][:300]

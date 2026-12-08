@@ -278,10 +278,28 @@ def report_messages(analysis: dict, txs: list[dict], m: Masker) -> list[dict]:
     return [{"role": "user", "content": prompt}]
 
 
-def report(llm: LLM, analysis: dict, txs: list[dict]) -> str:
+LANG_NOTE = {
+    "kk": ("\n\nЯЗЫК ОТВЕТА: пиши весь ответ на казахском языке (қазақ тілінде), "
+           "литературно и по-деловому. Налоговые термины — как в казахской редакции "
+           "Налогового кодекса РК (ҚҚС, КТС, ЖТС, ЭШФ, өсімпұл, айыппұл, хабарлама); "
+           "при первом упоминании термина в скобках дай русский вариант."),
+}
+
+
+def with_lang(msgs: list[dict], lang: str | None) -> list[dict]:
+    """Попросить ответ на нужном языке (по умолчанию — русский)."""
+    note = LANG_NOTE.get(lang or "ru")
+    if not note:
+        return msgs
+    out = [dict(x) for x in msgs]
+    out[-1]["content"] += note
+    return out
+
+
+def report(llm: LLM, analysis: dict, txs: list[dict], lang: str = "ru") -> str:
     m = Masker(llm.mask)
-    return m.unmask(llm.chat(report_messages(analysis, txs, m), effort="high",
-                             max_tokens=16000))
+    return m.unmask(llm.chat(with_lang(report_messages(analysis, txs, m), lang),
+                             effort="high", max_tokens=16000))
 
 
 def ask_messages(analysis: dict, txs: list[dict], question: str,
@@ -349,16 +367,16 @@ def notice_messages(analysis: dict, txs: list[dict], notice: dict | None,
 
 
 def notice_reply(llm: LLM, analysis: dict, txs: list[dict], notice: dict | None,
-                 received: str = "") -> str:
+                 received: str = "", lang: str = "ru") -> str:
     m = Masker(llm.mask)
-    msgs = notice_messages(analysis, txs, notice, received, m)
+    msgs = with_lang(notice_messages(analysis, txs, notice, received, m), lang)
     return m.unmask(llm.chat(msgs, effort="high", max_tokens=16000))
 
 
 def ask(llm: LLM, analysis: dict, txs: list[dict], question: str,
-        history: list[dict] | None = None) -> str:
+        history: list[dict] | None = None, lang: str = "ru") -> str:
     m = Masker(llm.mask)
-    msgs = ask_messages(analysis, txs, question, history, m)
+    msgs = with_lang(ask_messages(analysis, txs, question, history, m), lang)
     return m.unmask(llm.chat(msgs, effort="medium", max_tokens=8000))
 
 

@@ -791,6 +791,56 @@ class Auditor:
             "SELECT * FROM ai_reports WHERE company_id = ? ORDER BY id DESC LIMIT 20",
             (int(company_id),))]
 
+    # ------------------------------------------------- портфель (бухгалтер)
+    def portfolio(self, year, today: date | None = None) -> dict:
+        """Все компании на одном экране: риск, уведомления, долг, чего не хватает."""
+        today = today or date.today()
+        year = int(year)
+        order = {"high": 0, "medium": 1, "low": 2}
+        rows = []
+        for c in self.list_companies():
+            a = self.analyze(c["id"], year, today)
+            src = self.sources(c["id"])
+            notices = [n for n in a["notices"]["items"] if n["kind"] != "audit"]
+            todo = []
+            if not a["summary"]["count"]:
+                todo.append({"code": "no_bank", "year": year})
+            elif year == today.year and src["bank"]["last"] and \
+                    (today - date.fromisoformat(src["bank"]["last"])).days > 40:
+                todo.append({"code": "stale_bank", "date": src["bank"]["last"]})
+            if not src["esf"]["n"]:
+                todo.append({"code": "no_esf"})
+            if not src["ledger"]["n"]:
+                todo.append({"code": "no_ledger"})
+            if a["declaration"].get("declared_income") is None:
+                todo.append({"code": "no_decl", "year": year})
+            rc, tax = a["reconcile"], a["tax"]
+            rows.append({
+                "id": c["id"], "name": c["name"], "bin": c["bin"],
+                "regime": c["regime"], "vat_payer": bool(c["vat_payer"]),
+                "risk": a["risk"], "audit_risk": a["notices"]["audit_risk"],
+                "findings": len(a["findings"]),
+                "findings_high": sum(f["severity"] == "high" for f in a["findings"]),
+                "notices": [{"code": n["code"], "title": n["title"],
+                             "probability": n["probability"]} for n in notices],
+                "debt": rc.get("ledger_debt", 0.0),
+                "penalty": tax.get("penalty", 0.0),
+                "income": a["summary"]["income"],
+                "sources": src, "todo": todo,
+            })
+        rows.sort(key=lambda r: (order[r["risk"]["level"]], -r["risk"]["score"], r["name"]))
+        return {
+            "year": year, "companies": rows,
+            "totals": {
+                "companies": len(rows),
+                "high_risk": sum(r["risk"]["level"] == "high" for r in rows),
+                "notices": sum(len(r["notices"]) for r in rows),
+                "notices_high": sum(n["probability"] == "high" for r in rows for n in r["notices"]),
+                "debt": round(sum(r["debt"] for r in rows), 2),
+                "need_data": sum(bool(r["todo"]) for r in rows),
+            },
+        }
+
     # ---------------------------------------------------------------- анализ
     def analyze(self, company_id, year, today: date | None = None) -> dict:
         comp = self.company(company_id)

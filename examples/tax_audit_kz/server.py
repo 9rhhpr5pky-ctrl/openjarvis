@@ -114,6 +114,9 @@ class Handler(BaseHTTPRequestHandler):
             if method == "GET" and path == "/":
                 return self._send(200, (STATIC_DIR / "index.html").read_bytes(),
                                   "text/html; charset=utf-8")
+            if method == "GET" and path == "/i18n_kk.js":
+                return self._send(200, (STATIC_DIR / "i18n_kk.js").read_bytes(),
+                                  "text/javascript; charset=utf-8")
             if path == "/api/login" and method == "POST":
                 return self._login()
             if path == "/api/session" and method == "GET":
@@ -241,6 +244,8 @@ class Handler(BaseHTTPRequestHandler):
                 return self._json(A.set_watchlist(b.get("company_id"), b.get("text", "")))
 
         # --- анализ
+        if path == "/api/portfolio" and method == "GET":
+            return self._json(A.portfolio(q.get("year") or time.localtime().tm_year))
         if path == "/api/analysis" and method == "GET":
             return self._json(A.analyze(cid, q.get("year")))
 
@@ -251,18 +256,20 @@ class Handler(BaseHTTPRequestHandler):
             model = ai.LLM(A.settings())
             if path == "/api/ai/report":
                 analysis = A.analyze(cid, year)
-                text = ai.report(model, analysis, A.transactions(cid, year, limit=1_000_000))
+                text = ai.report(model, analysis, A.transactions(cid, year, limit=1_000_000),
+                                 lang=lang)
                 return self._json(A.save_ai_report(cid, year, model.label, text))
+            lang = b.get("lang", "ru")
             if path == "/api/ai/notice":
                 analysis = A.analyze(cid, year)
                 notice = _notice(analysis, b.get("notice_code"))
                 text = ai.notice_reply(model, analysis, A.transactions(cid, year, limit=1_000_000),
-                                       notice, b.get("text", ""))
+                                       notice, b.get("text", ""), lang=lang)
                 return self._json({"answer": text})
             if path == "/api/ai/ask":
                 analysis = A.analyze(cid, year)
                 text = ai.ask(model, analysis, A.transactions(cid, year, limit=1_000_000),
-                              b.get("question", ""), b.get("history"))
+                              b.get("question", ""), b.get("history"), lang=lang)
                 return self._json({"answer": text})
             if path == "/api/ai/classify":
                 todo = [t for t in A.transactions(cid, year, limit=1_000_000)

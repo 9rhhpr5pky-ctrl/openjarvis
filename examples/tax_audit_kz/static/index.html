@@ -38,6 +38,8 @@
   td.num, th.num { text-align:right; white-space:nowrap; font-variant-numeric:tabular-nums; }
   .in { color:var(--ok); } .out { color:var(--ink); } .bad { color:var(--high); font-weight:600; }
   .card h3 { font-size:14px; margin:16px 0 6px; }
+  tr.click { cursor:pointer; } tr.click:hover td { background:var(--bg); }
+  #lang { width:auto; }
   .draft:not(:empty) { margin-top:10px; padding:10px 14px; background:var(--bg); border-radius:8px; }
   .draft .copy { margin-top:6px; }
   .finding { border:1px solid var(--line); border-left:4px solid var(--low); border-radius:8px; padding:10px 14px; margin-bottom:10px; background:#fff; }
@@ -74,9 +76,11 @@
   <select id="company"></select>
   <select id="year"></select>
   <span class="sp"></span>
+  <select id="lang" title="Тіл / Язык"><option value="ru">Рус</option><option value="kk">Қаз</option></select>
   <button id="logout">Выйти</button>
 </header>
 <nav id="tabs">
+  <button data-tab="clients">Все клиенты</button>
   <button data-tab="overview" class="on">Обзор рисков</button>
   <button data-tab="tx">Операции</button>
   <button data-tab="notices">Уведомления КГД</button>
@@ -86,8 +90,9 @@
   <button data-tab="settings">Настройки</button>
 </nav>
 <main>
-  <div id="defaultPw" class="note hidden" style="margin-bottom:16px">Используется пароль по умолчанию. Задайте переменную окружения <b>APP_PASSWORD</b> при запуске.</div>
+  <div id="defaultPw" data-i18n="default_pw" class="note hidden" style="margin-bottom:16px">Используется пароль по умолчанию. Задайте переменную окружения <b>APP_PASSWORD</b> при запуске.</div>
 
+  <section id="tab-clients" class="hidden"></section>
   <section id="tab-overview"></section>
 
   <section id="tab-tx" class="hidden">
@@ -97,7 +102,7 @@
         <select id="txcat"><option value="">Все категории</option></select>
         <button id="txAi">Разобрать с ИИ</button>
       </div>
-      <div class="muted small" style="margin-bottom:8px">Категория влияет на расчёт: к выручке относятся только операции «Выручка». Займы, возвраты и переводы между своими счетами доходом не считаются. Измените категорию вручную, если правило ошиблось.</div>
+      <div data-i18n="hint_cat" class="muted small" style="margin-bottom:8px">Категория влияет на расчёт: к выручке относятся только операции «Выручка». Займы, возвраты и переводы между своими счетами доходом не считаются. Измените категорию вручную, если правило ошиблось.</div>
       <div class="tablewrap"><table id="txTable"></table></div>
     </div>
   </section>
@@ -105,28 +110,28 @@
   <section id="tab-data" class="hidden">
     <div class="card">
       <h2>Импорт банковской выписки</h2>
-      <p class="muted">Форматы: файл обмена с клиент-банком <b>1CClientBankExchange</b> (.txt) или таблица <b>CSV / Excel (.xlsx)</b> с колонками «Дата», «Сумма» (или «Поступление»/«Списание»), «Контрагент», «БИН/ИИН», «Назначение», «КНП». Кодировки UTF-8 и Windows-1251. Повторно загруженные операции не дублируются.</p>
+      <p data-i18n="hint_bank" class="muted">Форматы: файл обмена с клиент-банком <b>1CClientBankExchange</b> (.txt) или таблица <b>CSV / Excel (.xlsx)</b> с колонками «Дата», «Сумма» (или «Поступление»/«Списание»), «Контрагент», «БИН/ИИН», «Назначение», «КНП». Кодировки UTF-8 и Windows-1251. Повторно загруженные операции не дублируются.</p>
       <div class="row"><input type="file" id="file" accept=".txt,.csv,.tsv,.xlsx" multiple><button class="primary" id="importBtn">Загрузить</button>
       <button id="clearTx">Удалить все операции компании</button></div>
       <div id="importRes" class="muted" style="margin-top:8px"></div>
     </div>
     <div class="card">
       <h2>ЭСФ из ИС ЭСФ</h2>
-      <p class="muted">В ИС ЭСФ (esf.gov.kz) откройте журнал ЭСФ, задайте период и выгрузите список в <b>XML</b> или <b>Excel</b>; подойдут и ответы API (SOAP). Программа сама поймёт, какие ЭСФ получены, а какие выписаны, — по БИН компании. Повторная загрузка обновит статусы (отозван, аннулирован). Вход в ИС ЭСФ и ключ ЭЦП программе не нужны.</p>
+      <p data-i18n="hint_esf" class="muted">В ИС ЭСФ (esf.gov.kz) откройте журнал ЭСФ, задайте период и выгрузите список в <b>XML</b> или <b>Excel</b>; подойдут и ответы API (SOAP). Программа сама поймёт, какие ЭСФ получены, а какие выписаны, — по БИН компании. Повторная загрузка обновит статусы (отозван, аннулирован). Вход в ИС ЭСФ и ключ ЭЦП программе не нужны.</p>
       <div class="row"><input type="file" id="esfFile" accept=".xml,.xlsx,.csv,.txt" multiple><button class="primary" id="esfBtn" data-src="esf">Загрузить ЭСФ</button>
       <button id="esfClear" data-src="esf">Удалить все ЭСФ</button></div>
       <div id="esfRes" class="muted" style="margin-top:8px"></div>
-      <details style="margin-top:8px"><summary>ЭСФ за <span class="yr"></span> год</summary><div class="tablewrap"><table id="esfTable"></table></div></details>
+      <details style="margin-top:8px"><summary data-i18n="esf_year">ЭСФ за <span class="yr"></span> год</summary><div class="tablewrap"><table id="esfTable"></table></div></details>
     </div>
     <div class="card">
       <h2>Лицевой счёт из кабинета налогоплательщика</h2>
-      <p class="muted">В кабинете налогоплательщика (КНП ИСНА) или на eGov закажите выписку из лицевого счёта за период и сохраните её в <b>Excel (.xlsx)</b> или <b>CSV</b>. Нужны колонки «Дата», «КБК» и суммы: «Сумма» с видом операции или «Начислено» / «Уплачено» / «Пеня». Программа покажет долг по каждому КБК и сверит уплату с банком.</p>
+      <p data-i18n="hint_ledger" class="muted">В кабинете налогоплательщика (КНП ИСНА) или на eGov закажите выписку из лицевого счёта за период и сохраните её в <b>Excel (.xlsx)</b> или <b>CSV</b>. Нужны колонки «Дата», «КБК» и суммы: «Сумма» с видом операции или «Начислено» / «Уплачено» / «Пеня». Программа покажет долг по каждому КБК и сверит уплату с банком.</p>
       <div class="row"><input type="file" id="ledgerFile" accept=".xlsx,.csv,.txt" multiple><button class="primary" id="ledgerBtn" data-src="ledger">Загрузить лицевой счёт</button>
       <button id="ledgerClear" data-src="ledger">Удалить лицевой счёт</button></div>
       <div id="ledgerRes" class="muted" style="margin-top:8px"></div>
     </div>
     <div class="card">
-      <h2>Декларация за <span class="yr"></span> год</h2>
+      <h2 data-i18n="decl_year">Декларация за <span class="yr"></span> год</h2>
       <p class="muted">Нужна для сравнения с выпиской и расчёта пени.</p>
       <div class="form">
         <label>Доход в декларации, ₸<input id="dIncome" inputmode="decimal"></label>
@@ -138,7 +143,7 @@
     </div>
     <div class="card">
       <h2>Проблемные контрагенты</h2>
-      <p class="muted">Вставьте БИН/ИИН из списков КГД (бездействующие налогоплательщики, лжепредприятия, признанные недействительными при регистрации и т.п.) — по одному в строке, после номера можно добавить пометку. Операции с ними попадут в риски.</p>
+      <p data-i18n="hint_watch" class="muted">Вставьте БИН/ИИН из списков КГД (бездействующие налогоплательщики, лжепредприятия, признанные недействительными при регистрации и т.п.) — по одному в строке, после номера можно добавить пометку. Операции с ними попадут в риски.</p>
       <textarea id="watch" rows="6" style="width:100%" placeholder="123456789012 бездействующий"></textarea>
       <button class="primary" id="saveWatch" style="margin-top:8px">Сохранить список</button>
     </div>
@@ -197,7 +202,7 @@
     </div>
     <div class="card">
       <h2>Параметры законодательства</h2>
-      <p class="note">Значения по умолчанию — для 2026 года (новый Налоговый кодекс РК). Сверьте их с действующей редакцией и решением маслихата вашего региона.</p>
+      <p data-i18n="hint_law" class="note">Значения по умолчанию — для 2026 года (новый Налоговый кодекс РК). Сверьте их с действующей редакцией и решением маслихата вашего региона.</p>
       <div class="form" id="lawForm"></div>
       <button class="primary" id="saveLaw">Сохранить параметры</button>
     </div>
@@ -206,6 +211,7 @@
 </div>
 <div id="toast"></div>
 
+<script src="i18n_kk.js"></script>
 <script>
 const $ = s => document.querySelector(s);
 const state = { company: null, year: null, meta: null, analysis: null, chat: [] };
@@ -217,10 +223,65 @@ const LAW_LABELS = {
 
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const money = x => (x == null ? "—" : Math.round(x).toLocaleString("ru-RU") + " ₸");
+// ------------------------------------------------------------ язык (RU / ҚАЗ)
+// Перевод по словарю window.I18N_KK: точные строки, шаблоны и абзацы с разметкой
+// (data-i18n). Ключ — русский текст, поэтому переводятся и данные с сервера
+// (названия рисков, рекомендации, уведомления). Конкретные цифры и названия
+// контрагентов остаются как есть.
+let LANG = (() => { try { return localStorage.getItem("taxaudit.lang") || "ru"; } catch { return "ru"; } })();
+const KK = window.I18N_KK || { text: {}, patterns: [], html: {} };
+const KK_PATTERNS = (KK.patterns || []).map(([re, out]) => [new RegExp("^" + re + "$", "s"), out]);
+function t(s) {
+  if (LANG !== "kk" || typeof s !== "string") return s;
+  const m = s.match(/^(\s*)([\s\S]*?)(\s*)$/), core = m[2];
+  if (!core) return s;
+  let out = KK.text[core];
+  if (out == null) for (const [re, tpl] of KK_PATTERNS) {
+    const g = core.match(re);
+    if (g) { out = tpl.replace(/\$(\d)/g, (_, i) => t(g[+i] ?? "")); break; }
+  }
+  return out == null ? s : m[1] + out + m[3];
+}
+const ORIG = new WeakMap();
+function translateTree(root) {
+  if (root.nodeType === 3) {
+    if (root.parentElement?.closest("script,style,textarea,[data-i18n],.no-i18n")) return;
+    if (!ORIG.has(root)) ORIG.set(root, root.nodeValue);
+    const v = t(ORIG.get(root)); if (root.nodeValue !== v) root.nodeValue = v; return;
+  }
+  if (root.nodeType !== 1) return;
+  const els = [root, ...root.querySelectorAll("*")];
+  for (const el of els) {
+    if (el.dataset?.i18n) {
+      if (!ORIG.has(el)) ORIG.set(el, el.innerHTML);
+      const html = LANG === "kk" && KK.html[el.dataset.i18n]; el.innerHTML = html || ORIG.get(el); continue;
+    }
+    for (const a of ["placeholder", "title"]) if (el.hasAttribute?.(a)) {
+      const k = "__orig_" + a; if (!(k in el)) el[k] = el.getAttribute(a); el.setAttribute(a, t(el[k]));
+    }
+  }
+  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+  for (let n = walker.nextNode(); n; n = walker.nextNode()) translateTree(n);
+}
+let translating = false;
+new MutationObserver(muts => {
+  if (translating) return; translating = true;
+  try { for (const m of muts) for (const n of m.addedNodes) { if (n.nodeType === 3) ORIG.delete(n); translateTree(n); } }
+  finally { translating = false; }
+}).observe(document.documentElement, { childList: true, subtree: true });
+function setLang(l) {
+  LANG = l === "kk" ? "kk" : "ru"; try { localStorage.setItem("taxaudit.lang", LANG); } catch {}
+  document.documentElement.lang = LANG === "kk" ? "kk" : "ru"; $("#lang").value = LANG;
+  translating = true; try { translateTree(document.body); } finally { translating = false; }
+  document.querySelectorAll(".yr").forEach(e => e.textContent = state.year || "");
+}
+$("#lang").onchange = e => { setLang(e.target.value); if (state.company || currentTab() === "clients") showTab(currentTab()); };
+
 function toast(msg, ms = 3500) { const t = $("#toast"); t.textContent = msg; t.style.display = "block"; clearTimeout(t._h); t._h = setTimeout(() => t.style.display = "none", ms); }
 
 async function api(path, opts = {}) {
   const o = { headers: { "X-Requested-With": "taxaudit" }, ...opts };
+  if (path.startsWith("/api/ai/") && o.body && typeof o.body === "object") o.body = { ...o.body, lang: LANG };
   if (o.body && typeof o.body !== "string") { o.body = JSON.stringify(o.body); o.headers["Content-Type"] = "application/json"; }
   const r = await fetch(path, o);
   const data = await r.json().catch(() => ({}));
@@ -259,7 +320,7 @@ document.querySelectorAll("#tabs button").forEach(b => b.onclick = () => showTab
 function showTab(name) {
   document.querySelectorAll("#tabs button").forEach(b => b.classList.toggle("on", b.dataset.tab === name));
   document.querySelectorAll("main > section").forEach(s => s.classList.toggle("hidden", s.id !== "tab-" + name));
-  ({ overview: loadOverview, tx: loadTx, notices: loadNotices, data: loadData, ai: loadAi, company: loadCompanyForm, settings: loadSettings }[name] || (() => {}))();
+  ({ clients: loadClients, overview: loadOverview, tx: loadTx, notices: loadNotices, data: loadData, ai: loadAi, company: loadCompanyForm, settings: loadSettings }[name] || (() => {}))();
 }
 const currentTab = () => document.querySelector("#tabs button.on").dataset.tab;
 
@@ -342,6 +403,49 @@ function reconHtml(a) {
   return html + `</div>`;
 }
 
+// ------------------------------------------------------------ все клиенты (бухгалтер)
+const TODO_TEXT = {
+  no_bank: x => `Загрузить банковскую выписку за ${x.year} год`,
+  stale_bank: x => `Обновить выписку: последняя операция ${x.date.split("-").reverse().join(".")}`,
+  no_esf: () => "Загрузить ЭСФ", no_ledger: () => "Загрузить лицевой счёт",
+  no_decl: x => `Ввести декларацию за ${x.year} год`,
+};
+async function loadClients() {
+  const el = $("#tab-clients");
+  const p = await api("/api/portfolio?year=" + (state.year || new Date().getFullYear()));
+  if (!p.companies.length) { needCompany(el); return; }
+  const T = p.totals, riskTxt = { high: "высокий", medium: "средний", low: "низкий" };
+  const tiles = [["Клиентов", T.companies], ["С высоким риском", T.high_risk],
+    ["Вероятных уведомлений", T.notices + (T.notices_high ? ` <span class="muted small">(${T.notices_high} высок.)</span>` : "")],
+    ["Долг по лицевым счетам", money(T.debt)], ["Не хватает данных", T.need_data]];
+  el.innerHTML = `
+    <div class="grid" style="margin-bottom:16px">${tiles.map(([k, v]) => `<div class="tile"><div class="k">${k}</div><div class="v">${v}</div></div>`).join("")}</div>
+    <div class="card"><div class="row" style="justify-content:space-between;margin-bottom:10px">
+      <h2 style="margin:0">Клиенты за ${p.year} год</h2>
+      <div class="row"><input id="clq" placeholder="Поиск: название или БИН" style="min-width:220px">
+      <label class="row small" style="color:var(--ink)"><input type="checkbox" id="clRisk" style="width:auto"> только с рисками</label>
+      <button onclick="newClient()">Добавить клиента</button></div></div>
+      <div class="tablewrap"><table id="clTable"></table></div>
+      <p class="muted small">Сортировка: сначала клиенты с высоким риском. Нажмите на строку, чтобы открыть клиента.</p></div>`;
+  const draw = () => {
+    const qv = $("#clq").value.trim().toLowerCase(), onlyRisk = $("#clRisk").checked;
+    const rows = p.companies.filter(c => (!qv || c.name.toLowerCase().includes(qv) || c.bin.includes(qv)) && (!onlyRisk || c.risk.level !== "low" || c.notices.length));
+    $("#clTable").innerHTML = `<tr><th>Клиент</th><th>Риск</th><th>Вероятные уведомления</th><th class="num">Долг</th><th>Данные</th><th>Что сделать</th></tr>` +
+      rows.map(c => `<tr class="click" data-id="${c.id}">
+        <td><b class="no-i18n">${esc(c.name)}</b><div class="muted small">${[c.bin, state.meta.regimes[c.regime], c.vat_payer ? "НДС" : ""].filter(Boolean).map(x => `<span>${esc(x)}</span>`).join(" · ")}</div></td>
+        <td><span class="risk ${c.risk.level}">${riskTxt[c.risk.level]}</span><div class="muted small">рисков: ${c.findings}</div></td>
+        <td>${c.notices.map(n => `<div class="small"><span class="sev ${n.probability}">${riskTxt[n.probability][0].toUpperCase()}</span> ${esc(n.title)}</div>`).join("") || `<span class="muted small">нет</span>`}</td>
+        <td class="num ${c.debt > 1 ? "bad" : ""}">${c.debt ? money(c.debt) : "—"}</td>
+        <td class="small">${[["bank", "Банк"], ["esf", "ЭСФ"], ["ledger", "Лиц. счёт"]].map(([k, l]) => `<div>${l}: ${c.sources[k].n ? `<span class="no-i18n">${c.sources[k].last.split("-").reverse().join(".")}</span>` : `<span class="muted">нет</span>`}</div>`).join("")}</td>
+        <td class="small">${c.todo.map(x => `<div>• ${esc(TODO_TEXT[x.code](x))}</div>`).join("") || `<span class="in">всё загружено</span>`}</td></tr>`).join("") +
+      (rows.length ? "" : `<tr><td colspan=6 class="empty">Никого не найдено</td></tr>`);
+    $("#clTable").querySelectorAll("tr[data-id]").forEach(r => r.onclick = async () => {
+      state.company = { id: +r.dataset.id }; await loadCompanies(r.dataset.id); state.chat = []; showTab("overview"); });
+  };
+  $("#clq").oninput = draw; $("#clRisk").onchange = draw; draw();
+}
+function newClient() { showTab("company"); loadCompanyForm(true); }
+
 // ------------------------------------------------------------ уведомления КГД
 async function loadNotices() {
   const el = $("#tab-notices");
@@ -354,7 +458,7 @@ async function loadNotices() {
     <ul class="small">${n.findings.map(f => `<li><b>${esc(f.title)}.</b> ${esc(f.details)}</li>`).join("")}</ul>
     <div><b>Устранить:</b> ${esc(n.fix)}</div>
     <div><b>Или объяснить:</b> ${esc(n.explain)}</div>
-    <div><b>Документы:</b> ${esc(n.documents.join(", "))}.</div>
+    <div><b>Документы:</b> ${esc(n.documents.map(t).join(", "))}.</div>
     <div class="rec">→ Если не отреагировать: ${esc(n.consequence)}</div>
     <div class="row" style="margin-top:8px">${n.tx_ids.length ? `<button data-tx="${i}">Операции (${n.tx_ids.length})</button>` : ""}
       ${n.kind !== "audit" ? `<button class="primary" data-draft="${i}">Черновик ответа (ИИ)</button>` : `<button data-draft="${i}">Как подготовиться (ИИ)</button>`}</div>
@@ -364,7 +468,7 @@ async function loadNotices() {
     <div class="card"><h2>Как вас видит КГД за ${a.year} год</h2>
       <p>Риск внеплановой проверки: <span class="risk ${N.audit_risk}">${esc(N.audit_risk_label)}</span></p>
       <p>${esc(N.audit_note)}</p>
-      <p class="muted small">Прогноз по вашим данным (банк, ЭСФ, лицевой счёт, декларация), а не по данным КГД. ${esc(N.deadline_note)}</p></div>
+      <p class="muted small"><span>Прогноз по вашим данным (банк, ЭСФ, лицевой счёт, декларация), а не по данным КГД.</span> <span>${esc(N.deadline_note)}</span></p></div>
     <div class="card"><h2>Вероятные уведомления: ${notices.length}</h2>
       ${notices.map(n => card(n, N.items.indexOf(n))).join("") || "<p>По вашим данным автоматические сверки не должны найти расхождений.</p>"}</div>
     ${audit.length ? `<div class="card"><h2>Вопросы при проверке: ${audit.length}</h2><p class="muted small">Эти риски не видны автоматически, но их поднимут при выездной или тематической проверке.</p>${audit.map(n => card(n, N.items.indexOf(n))).join("")}</div>` : ""}
@@ -562,7 +666,10 @@ async function loadSettings() {
   const s = await api("/api/settings");
   $("#sProvider").value = s.llm_provider; $("#sBase").value = s.llm_base_url; $("#sModel").value = s.llm_model;
   $("#sAModel").value = s.anthropic_model; $("#sMask").checked = s.llm_mask === "1"; toggleProvider();
-  $("#keyNote").innerHTML = `Ключи не хранятся в программе. Claude: ${s.anthropic_key_set ? "ключ ANTHROPIC_API_KEY задан" : "задайте ANTHROPIC_API_KEY или выполните <code>ant auth login</code>"}. Локальный сервер: ${s.llm_key_set ? "LLM_API_KEY задан" : "ключ обычно не нужен (Ollama)"}. Для локального сервера на этом компьютере данные не маскируются — они никуда не уходят.`;
+  $("#keyNote").innerHTML = `<div>Ключи не хранятся в программе.</div>
+    <div>${s.anthropic_key_set ? "Claude: ключ ANTHROPIC_API_KEY задан." : "<span>Claude: задайте ANTHROPIC_API_KEY или выполните</span> <code>ant auth login</code>"}</div>
+    <div>${s.llm_key_set ? "Локальный сервер: LLM_API_KEY задан." : "Локальный сервер: ключ обычно не нужен (Ollama)."}</div>
+    <div>Для локального сервера на этом компьютере данные не маскируются — они никуда не уходят.</div>`;
   $("#lawForm").innerHTML = Object.entries(LAW_LABELS).map(([k, l]) => `<label>${esc(l)}<input data-law="${k}" value="${s.law[k]}" inputmode="decimal"></label>`).join("");
 }
 const saveAiSettings = () => api("/api/settings", { method: "POST", body: { llm_provider: $("#sProvider").value,
@@ -586,8 +693,10 @@ async function start() {
   $("#defaultPw").classList.toggle("hidden", !s.default_password);
   state.meta = await api("/api/meta");
   await loadCompanies();
-  showTab(state.company ? "overview" : "company");
+  const many = $("#company").options.length > 1;
+  showTab(many ? "clients" : state.company ? "overview" : "company");
 }
+setLang(LANG);
 start().catch(e => toast(e.message));
 </script>
 </body>

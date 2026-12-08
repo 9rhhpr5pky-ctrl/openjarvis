@@ -123,12 +123,17 @@
   aiCard.classList.add("hidden");
   const note = document.createElement("div");
   note.className = "card";
+  note.dataset.i18n = "demo_ai";
   note.innerHTML = `<h2>ИИ</h2><p>В демо ИИ-аудитор работает через Claude, встроенного в эту страницу. При первом запросе Claude попросит разрешение. Названия контрагентов и БИН/ИИН перед отправкой заменяются на «Контрагент 1», «Контрагент 2»…, а в ответе подставляются обратно.</p>
     <p class="muted">В установленной программе можно выбрать локальную модель (Ollama, OpenJarvis) — тогда данные не покидают компьютер.</p>
     <button id="demoTestAi">Проверить связь с Claude</button>`;
   aiCard.before(note);
-  document.getElementById("demoTestAi").onclick = e => busy(e.target, async () => {
-    const r = await api("/api/ai/test", { method: "POST" }); toast("Claude: " + r.reply, 5000);
+  // Делегирование: при смене языка карточка перерисовывается.
+  document.addEventListener("click", e => {
+    if (e.target.id !== "demoTestAi") return;
+    busy(e.target, async () => {
+      const r = await api("/api/ai/test", { method: "POST" }); toast("Claude: " + r.reply, 5000);
+    });
   });
   document.getElementById("logout").classList.add("hidden");
 }
