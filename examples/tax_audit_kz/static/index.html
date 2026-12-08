@@ -1,0 +1,470 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Налоговый аудит РК — самопроверка с ИИ</title>
+<style>
+  :root { --bg:#f5f6f8; --card:#fff; --ink:#1d2433; --muted:#667085; --line:#e4e7ec;
+          --acc:#1f6feb; --high:#b42318; --high-bg:#fef3f2; --med:#b54708; --med-bg:#fffaeb;
+          --low:#475467; --low-bg:#f2f4f7; --ok:#067647; }
+  * { box-sizing: border-box; }
+  body { margin:0; font:14px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif; background:var(--bg); color:var(--ink); }
+  header { background:#0f2a4a; color:#fff; padding:10px 20px; display:flex; gap:12px; align-items:center; flex-wrap:wrap; }
+  header h1 { font-size:17px; margin:0 12px 0 0; font-weight:600; }
+  header select { padding:5px 8px; border-radius:6px; border:0; }
+  header .sp { flex:1; }
+  header button { background:transparent; color:#cfe0ff; border:1px solid #3d5a80; }
+  nav { display:flex; gap:4px; padding:0 20px; background:#fff; border-bottom:1px solid var(--line); overflow-x:auto; }
+  nav button { background:none; border:0; border-bottom:2px solid transparent; border-radius:0; color:var(--muted); padding:12px 14px; }
+  nav button.on { color:var(--acc); border-color:var(--acc); }
+  main { max-width:1150px; margin:20px auto; padding:0 16px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:16px 18px; margin-bottom:16px; }
+  .card h2 { font-size:16px; margin:0 0 12px; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(180px,1fr)); gap:12px; }
+  .tile { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:12px 14px; }
+  .tile .k { color:var(--muted); font-size:12px; } .tile .v { font-size:20px; font-weight:600; font-variant-numeric:tabular-nums; }
+  button { font:inherit; padding:7px 14px; border-radius:7px; border:1px solid var(--line); background:#fff; cursor:pointer; }
+  button.primary { background:var(--acc); border-color:var(--acc); color:#fff; }
+  button:disabled { opacity:.55; cursor:wait; }
+  input, select, textarea { font:inherit; padding:7px 9px; border:1px solid #d0d5dd; border-radius:7px; background:#fff; }
+  label { display:block; font-size:12px; color:var(--muted); margin-bottom:10px; }
+  label input, label select, label textarea { display:block; width:100%; margin-top:3px; color:var(--ink); }
+  .row { display:flex; gap:10px; flex-wrap:wrap; align-items:center; }
+  .form { display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:0 16px; }
+  table { border-collapse:collapse; width:100%; font-size:13px; }
+  th, td { padding:6px 8px; border-bottom:1px solid var(--line); text-align:left; vertical-align:top; }
+  th { color:var(--muted); font-weight:500; position:sticky; top:0; background:#fff; }
+  td.num, th.num { text-align:right; white-space:nowrap; font-variant-numeric:tabular-nums; }
+  .in { color:var(--ok); } .out { color:var(--ink); }
+  .finding { border:1px solid var(--line); border-left:4px solid var(--low); border-radius:8px; padding:10px 14px; margin-bottom:10px; background:#fff; }
+  .finding.high { border-left-color:var(--high); } .finding.medium { border-left-color:var(--med); }
+  .finding .t { font-weight:600; } .finding .rec { color:var(--muted); margin-top:4px; }
+  .sev { font-size:11px; padding:1px 8px; border-radius:10px; margin-right:6px; text-transform:uppercase; letter-spacing:.03em; }
+  .sev.high { background:var(--high-bg); color:var(--high); } .sev.medium { background:var(--med-bg); color:var(--med); } .sev.low { background:var(--low-bg); color:var(--low); }
+  .risk { display:inline-block; padding:4px 14px; border-radius:14px; font-weight:600; }
+  .risk.high { background:var(--high-bg); color:var(--high); } .risk.medium { background:var(--med-bg); color:var(--med); } .risk.low { background:#ecfdf3; color:var(--ok); }
+  .muted { color:var(--muted); } .small { font-size:12px; }
+  .tablewrap { max-height:560px; overflow:auto; border:1px solid var(--line); border-radius:8px; }
+  .md h2,.md h3 { font-size:15px; margin:16px 0 6px; } .md p { margin:6px 0; } .md ul,.md ol { margin:6px 0; padding-left:22px; }
+  .chat .msg { padding:10px 12px; border-radius:8px; margin-bottom:8px; }
+  .chat .user { background:#eef4ff; } .chat .assistant { background:#f9fafb; border:1px solid var(--line); }
+  .note { background:#fffaeb; border:1px solid #fedf89; border-radius:8px; padding:8px 12px; font-size:13px; }
+  #toast { position:fixed; bottom:20px; left:50%; transform:translateX(-50%); background:#1d2433; color:#fff; padding:10px 18px; border-radius:8px; display:none; max-width:90vw; z-index:9; }
+  #login { max-width:360px; margin:12vh auto; }
+  .hidden { display:none !important; }
+  .empty { text-align:center; padding:40px 10px; color:var(--muted); }
+</style>
+</head>
+<body>
+
+<div id="login" class="card hidden">
+  <h2>Налоговый аудит РК</h2>
+  <p class="muted">Самопроверка налоговых рисков по банковским выпискам с помощью ИИ.</p>
+  <form id="loginForm"><label>Пароль<input type="password" id="pw" autofocus></label>
+  <button class="primary">Войти</button></form>
+</div>
+
+<div id="app" class="hidden">
+<header>
+  <h1>Налоговый аудит РК</h1>
+  <select id="company"></select>
+  <select id="year"></select>
+  <span class="sp"></span>
+  <button id="logout">Выйти</button>
+</header>
+<nav id="tabs">
+  <button data-tab="overview" class="on">Обзор рисков</button>
+  <button data-tab="tx">Операции</button>
+  <button data-tab="data">Данные</button>
+  <button data-tab="ai">ИИ-аудитор</button>
+  <button data-tab="company">Компания</button>
+  <button data-tab="settings">Настройки</button>
+</nav>
+<main>
+  <div id="defaultPw" class="note hidden" style="margin-bottom:16px">Используется пароль по умолчанию. Задайте переменную окружения <b>APP_PASSWORD</b> при запуске.</div>
+
+  <section id="tab-overview"></section>
+
+  <section id="tab-tx" class="hidden">
+    <div class="card">
+      <div class="row" style="margin-bottom:10px">
+        <input id="txq" placeholder="Поиск: контрагент, БИН, назначение" style="flex:1;min-width:220px">
+        <select id="txcat"><option value="">Все категории</option></select>
+        <button id="txAi">Разобрать с ИИ</button>
+      </div>
+      <div class="muted small" style="margin-bottom:8px">Категория влияет на расчёт: к выручке относятся только операции «Выручка». Займы, возвраты и переводы между своими счетами доходом не считаются. Измените категорию вручную, если правило ошиблось.</div>
+      <div class="tablewrap"><table id="txTable"></table></div>
+    </div>
+  </section>
+
+  <section id="tab-data" class="hidden">
+    <div class="card">
+      <h2>Импорт банковской выписки</h2>
+      <p class="muted">Форматы: файл обмена с клиент-банком <b>1CClientBankExchange</b> (.txt) или таблица <b>CSV</b> с колонками «Дата», «Сумма» (или «Поступление»/«Списание»), «Контрагент», «БИН/ИИН», «Назначение», «КНП». Кодировки UTF-8 и Windows-1251. Повторно загруженные операции не дублируются.</p>
+      <div class="row"><input type="file" id="file" accept=".txt,.csv,.tsv" multiple><button class="primary" id="importBtn">Загрузить</button>
+      <button id="clearTx">Удалить все операции компании</button></div>
+      <div id="importRes" class="muted" style="margin-top:8px"></div>
+    </div>
+    <div class="card">
+      <h2>Декларация за <span class="yr"></span> год</h2>
+      <p class="muted">Нужна для сравнения с выпиской и расчёта пени.</p>
+      <div class="form">
+        <label>Доход в декларации, ₸<input id="dIncome" inputmode="decimal"></label>
+        <label>Налог в декларации, ₸<input id="dTax" inputmode="decimal"></label>
+        <label>Уплачено, ₸<input id="dPaid" inputmode="decimal"></label>
+        <label>Срок уплаты<input id="dDue" type="date"></label>
+      </div>
+      <button class="primary" id="saveDecl">Сохранить</button>
+    </div>
+    <div class="card">
+      <h2>Проблемные контрагенты</h2>
+      <p class="muted">Вставьте БИН/ИИН из списков КГД (бездействующие налогоплательщики, лжепредприятия, признанные недействительными при регистрации и т.п.) — по одному в строке, после номера можно добавить пометку. Операции с ними попадут в риски.</p>
+      <textarea id="watch" rows="6" style="width:100%" placeholder="123456789012 бездействующий"></textarea>
+      <button class="primary" id="saveWatch" style="margin-top:8px">Сохранить список</button>
+    </div>
+  </section>
+
+  <section id="tab-ai" class="hidden">
+    <div class="card">
+      <h2>Заключение ИИ-аудитора</h2>
+      <p class="muted" id="aiProvider"></p>
+      <div class="row"><button class="primary" id="aiReport">Подготовить заключение</button>
+      <a id="printLink" target="_blank"><button>Печатный отчёт</button></a></div>
+      <div id="aiReportBox" class="md" style="margin-top:12px"></div>
+    </div>
+    <div class="card">
+      <h2>Вопрос по данным</h2>
+      <div id="chat" class="chat"></div>
+      <form id="askForm" class="row"><input id="question" style="flex:1" placeholder="Например: какие расходы по ТОО «Сырьё Снаб» могут не принять к вычету?"><button class="primary">Спросить</button></form>
+    </div>
+  </section>
+
+  <section id="tab-company" class="hidden">
+    <div class="card">
+      <h2 id="companyTitle">Компания</h2>
+      <div class="form">
+        <label>Название<input id="cName"></label>
+        <label>БИН / ИИН<input id="cBin" maxlength="12" inputmode="numeric"></label>
+        <label>Тип<select id="cType"></select></label>
+        <label>Налоговый режим<select id="cRegime"></select></label>
+        <label>Ставка упрощённой декларации, % (если маслихат изменил)<input id="cRate" inputmode="decimal" placeholder="по умолчанию из настроек"></label>
+        <label style="padding-top:22px"><span class="row" style="color:var(--ink)"><input type="checkbox" id="cVat" style="width:auto;display:inline"> Плательщик НДС</span></label>
+      </div>
+      <div class="row"><button class="primary" id="saveCompany">Сохранить</button>
+      <button id="newCompany">Новая компания</button>
+      <button id="demoBtn">Загрузить демо-компанию</button>
+      <button id="delCompany">Удалить компанию</button></div>
+    </div>
+  </section>
+
+  <section id="tab-settings" class="hidden">
+    <div class="card">
+      <h2>ИИ</h2>
+      <div class="form">
+        <label>Провайдер<select id="sProvider">
+          <option value="none">Без ИИ (только правила)</option>
+          <option value="openai">Локальная модель (Ollama, OpenJarvis, LM Studio)</option>
+          <option value="anthropic">Claude (облако Anthropic)</option></select></label>
+        <label class="p-openai">Адрес сервера (OpenAI-совместимый)<input id="sBase" placeholder="http://localhost:11434/v1"></label>
+        <label class="p-openai">Модель<input id="sModel" placeholder="qwen3:8b"></label>
+        <label class="p-anthropic">Модель Claude<input id="sAModel" placeholder="claude-opus-5-5"></label>
+        <label class="p-mask" style="padding-top:22px"><span class="row" style="color:var(--ink)"><input type="checkbox" id="sMask" style="width:auto;display:inline"> Скрывать названия и БИН/ИИН при отправке в облако</span></label>
+      </div>
+      <div id="keyNote" class="muted small"></div>
+      <div class="row" style="margin-top:10px"><button class="primary" id="saveSettings">Сохранить</button><button id="testAi">Проверить связь</button></div>
+    </div>
+    <div class="card">
+      <h2>Параметры законодательства</h2>
+      <p class="note">Значения по умолчанию — для 2026 года (новый Налоговый кодекс РК). Сверьте их с действующей редакцией и решением маслихата вашего региона.</p>
+      <div class="form" id="lawForm"></div>
+      <button class="primary" id="saveLaw">Сохранить параметры</button>
+    </div>
+  </section>
+</main>
+</div>
+<div id="toast"></div>
+
+<script>
+const $ = s => document.querySelector(s);
+const state = { company: null, year: null, meta: null, analysis: null, chat: [] };
+const LAW_LABELS = {
+  mrp: "МРП, ₸", nbrk_base_rate: "Базовая ставка НБРК, %", penalty_multiplier: "Множитель пени к базовой ставке",
+  vat_rate: "Ставка НДС, %", vat_threshold_mrp: "Порог регистрации по НДС, МРП", simplified_rate: "Ставка упрощённой декларации, %",
+  simplified_limit_mrp: "Предельный доход для упрощённой декларации, МРП", cit_rate: "КПН, %",
+  cash_limit_mrp: "Лимит наличных по сделке, МРП", fine_percent: "Штраф за занижение, % (0 — не считать)" };
+
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const money = x => (x == null ? "—" : Math.round(x).toLocaleString("ru-RU") + " ₸");
+function toast(msg, ms = 3500) { const t = $("#toast"); t.textContent = msg; t.style.display = "block"; clearTimeout(t._h); t._h = setTimeout(() => t.style.display = "none", ms); }
+
+async function api(path, opts = {}) {
+  const o = { headers: { "X-Requested-With": "taxaudit" }, ...opts };
+  if (o.body && typeof o.body !== "string") { o.body = JSON.stringify(o.body); o.headers["Content-Type"] = "application/json"; }
+  const r = await fetch(path, o);
+  const data = await r.json().catch(() => ({}));
+  if (r.status === 401 && path !== "/api/login") { showLogin(); throw new Error("Нужно войти"); }
+  if (!r.ok) throw new Error(data.error || "Ошибка " + r.status);
+  return data;
+}
+async function busy(btn, fn) {
+  const old = btn.textContent; btn.disabled = true; if (btn.dataset.wait) btn.textContent = btn.dataset.wait;
+  try { return await fn(); } catch (e) { toast(e.message, 6000); } finally { btn.disabled = false; btn.textContent = old; }
+}
+function md(text) {
+  let html = "", list = null;
+  for (let line of esc(text).split("\n")) {
+    line = line.replace(/\*\*(.+?)\*\*/g, "<b>$1</b>").replace(/`([^`]+)`/g, "<code>$1</code>");
+    const tag = /^\s*\d+[.)]\s/.test(line) ? "ol" : /^\s*[-*]\s/.test(line) ? "ul" : null;
+    if (list && tag !== list) { html += `</${list}>`; list = null; }
+    if (tag) { if (!list) { html += `<${tag}>`; list = tag; } html += "<li>" + line.replace(/^\s*(\d+[.)]|[-*])\s/, "") + "</li>"; }
+    else if (/^#{1,4}\s/.test(line)) html += "<h3>" + line.replace(/^#+\s/, "") + "</h3>";
+    else if (line.trim()) html += "<p>" + line + "</p>";
+  }
+  return html + (list ? `</${list}>` : "");
+}
+
+// ------------------------------------------------------------ вход
+function showLogin() { $("#app").classList.add("hidden"); $("#login").classList.remove("hidden"); }
+$("#loginForm").onsubmit = async e => {
+  e.preventDefault();
+  try { await api("/api/login", { method: "POST", body: { password: $("#pw").value } }); $("#pw").value = ""; start(); }
+  catch (err) { toast(err.message); }
+};
+$("#logout").onclick = async () => { await api("/api/logout", { method: "POST" }).catch(() => {}); showLogin(); };
+
+// ------------------------------------------------------------ вкладки
+document.querySelectorAll("#tabs button").forEach(b => b.onclick = () => showTab(b.dataset.tab));
+function showTab(name) {
+  document.querySelectorAll("#tabs button").forEach(b => b.classList.toggle("on", b.dataset.tab === name));
+  document.querySelectorAll("main > section").forEach(s => s.classList.toggle("hidden", s.id !== "tab-" + name));
+  ({ overview: loadOverview, tx: loadTx, data: loadData, ai: loadAi, company: loadCompanyForm, settings: loadSettings }[name] || (() => {}))();
+}
+const currentTab = () => document.querySelector("#tabs button.on").dataset.tab;
+
+// ------------------------------------------------------------ компании и годы
+async function loadCompanies(selectId) {
+  const list = await api("/api/companies");
+  const sel = $("#company");
+  sel.innerHTML = list.map(c => `<option value="${c.id}">${esc(c.name)} (${c.tx_count} оп.)</option>`).join("") || "<option value=''>— нет компаний —</option>";
+  const id = selectId || state.company?.id || list[0]?.id;
+  state.company = list.find(c => c.id == id) || list[0] || null;
+  if (state.company) sel.value = state.company.id;
+  await loadYears();
+}
+async function loadYears() {
+  const sel = $("#year"); const now = new Date().getFullYear();
+  let years = state.company ? await api(`/api/years?company_id=${state.company.id}`) : [];
+  if (!years.length) years = [now];
+  sel.innerHTML = years.map(y => `<option>${y}</option>`).join("");
+  state.year = years.includes(+state.year) ? +state.year : years[0];
+  sel.value = state.year;
+  document.querySelectorAll(".yr").forEach(e => e.textContent = state.year);
+}
+$("#company").onchange = async e => { state.company = { id: +e.target.value }; await loadCompanies(e.target.value); state.chat = []; showTab(currentTab()); };
+$("#year").onchange = e => { state.year = +e.target.value; document.querySelectorAll(".yr").forEach(x => x.textContent = state.year); state.chat = []; showTab(currentTab()); };
+const q = () => `company_id=${state.company.id}&year=${state.year}`;
+
+function needCompany(el) {
+  if (state.company) return false;
+  el.innerHTML = `<div class="card empty">Создайте компанию на вкладке «Компания» или загрузите демо-компанию, чтобы посмотреть, как работает программа.<br><br><button class="primary" onclick="showTab('company')">Перейти</button></div>`;
+  return true;
+}
+
+// ------------------------------------------------------------ обзор
+async function loadOverview() {
+  const el = $("#tab-overview");
+  if (needCompany(el)) return;
+  const a = state.analysis = await api("/api/analysis?" + q());
+  const s = a.summary, t = a.tax;
+  if (!s.count) { el.innerHTML = `<div class="card empty">За ${a.year} год операций нет. Загрузите выписку на вкладке «Данные».<br><br><button class="primary" onclick="showTab('data')">Загрузить выписку</button></div>`; return; }
+  const tiles = [["Уровень риска", `<span class="risk ${a.risk.level}">${a.risk.label}</span>`],
+    ["Выручка по выписке", money(s.income)], ["Все поступления", money(s.total_in)], ["Все списания", money(s.total_out)]];
+  if (t.estimated_tax != null) tiles.push([`Оценка налога (${t.rate}%)`, money(t.estimated_tax)]);
+  if (t.income_gap) tiles.push(["Расхождение с декларацией", money(t.income_gap)]);
+  if (t.penalty) tiles.push([`Пеня (${t.penalty_days} дн.)`, money(t.penalty)]);
+  tiles.push(["Порог НДС", money(t.vat_threshold)]);
+  const cats = Object.values(s.by_category).sort((x, y) => (y.in + y.out) - (x.in + x.out));
+  el.innerHTML = `
+    <div class="grid" style="margin-bottom:16px">${tiles.map(([k, v]) => `<div class="tile"><div class="k">${k}</div><div class="v">${v}</div></div>`).join("")}</div>
+    <div class="card"><div class="row" style="justify-content:space-between"><h2 style="margin:0">Найденные риски: ${a.findings.length}</h2>
+      <div class="row"><a href="/api/findings.csv?${q()}"><button>Скачать CSV</button></a><a href="/report?${q()}" target="_blank"><button>Печатный отчёт</button></a></div></div>
+      <p class="muted small">${esc(t.note)}</p>
+      ${a.findings.map((f, i) => `<div class="finding ${f.severity}"><div class="t"><span class="sev ${f.severity}">${{high:"высокий",medium:"средний",low:"низкий"}[f.severity]}</span>${esc(f.title)}</div>
+        <div>${esc(f.details)}</div><div class="rec">→ ${esc(f.recommendation)}</div>
+        ${f.tx_ids.length ? `<a href="#" class="small" data-f="${i}">Показать операции (${f.tx_ids.length})</a>` : ""}</div>`).join("") || "<p>Правила не нашли рисков. Это не гарантия — попросите ИИ-аудитора проверить данные.</p>"}
+    </div>
+    <div class="card"><h2>По категориям</h2><table><tr><th>Категория</th><th class="num">Поступило</th><th class="num">Списано</th><th class="num">Операций</th></tr>
+      ${cats.map(c => `<tr><td>${esc(c.label)}</td><td class="num">${money(c.in)}</td><td class="num">${money(c.out)}</td><td class="num">${c.count}</td></tr>`).join("")}</table></div>
+    <div class="card"><h2>Крупнейшие контрагенты</h2><table><tr><th>Контрагент</th><th>БИН/ИИН</th><th class="num">Получено</th><th class="num">Перечислено</th><th class="num">Операций</th></tr>
+      ${s.counterparties.slice(0, 15).map(c => `<tr><td>${esc(c.name)}</td><td>${esc(c.cp_id)}</td><td class="num">${money(c.in)}</td><td class="num">${money(c.out)}</td><td class="num">${c.count}</td></tr>`).join("")}</table></div>`;
+  el.querySelectorAll("a[data-f]").forEach(link => link.onclick = e => { e.preventDefault(); state.txFilter = new Set(a.findings[+link.dataset.f].tx_ids); showTab("tx"); });
+}
+
+// ------------------------------------------------------------ операции
+let txTimer;
+$("#txq").oninput = () => { clearTimeout(txTimer); txTimer = setTimeout(() => { state.txFilter = null; loadTx(); }, 300); };
+$("#txcat").onchange = () => { state.txFilter = null; loadTx(); };
+async function loadTx() {
+  const tbl = $("#txTable");
+  if (!state.company) { tbl.innerHTML = "<tr><td class='empty'>Нет компании</td></tr>"; return; }
+  if ($("#txcat").options.length === 1)
+    $("#txcat").innerHTML += Object.entries(state.meta.categories).map(([k, v]) => `<option value="${k}">${esc(v)}</option>`).join("");
+  let rows = await api(`/api/transactions?${q()}&q=${encodeURIComponent($("#txq").value)}&category=${$("#txcat").value}&limit=5000`);
+  if (state.txFilter) rows = rows.filter(r => state.txFilter.has(r.id));
+  const opts = Object.entries(state.meta.categories);
+  const srcLabel = { rule: "", default: "по умолчанию", ai: "ИИ", manual: "вручную" };
+  tbl.innerHTML = `<tr><th>Дата</th><th class="num">Сумма</th><th>Контрагент</th><th>Назначение</th><th>КНП</th><th>Категория</th></tr>` +
+    (state.txFilter ? `<tr><td colspan="6" class="note">Показаны операции из выбранного риска. <a href="#" id="resetF">Показать все</a></td></tr>` : "") +
+    rows.map(r => `<tr><td>${r.date.split("-").reverse().join(".")}</td>
+      <td class="num ${r.direction}">${r.direction === "in" ? "+" : "−"}${Math.round(r.amount).toLocaleString("ru-RU")}</td>
+      <td>${esc(r.counterparty)}<div class="muted small">${esc(r.cp_id)}</div></td><td>${esc(r.purpose)}</td><td>${esc(r.knp)}</td>
+      <td><select data-id="${r.id}">${opts.map(([k, v]) => `<option value="${k}" ${k === r.category ? "selected" : ""}>${esc(v)}</option>`).join("")}</select>
+      <div class="muted small">${srcLabel[r.category_source] || ""}</div></td></tr>`).join("") +
+    (rows.length ? "" : "<tr><td colspan=6 class='empty'>Нет операций</td></tr>");
+  tbl.querySelectorAll("select[data-id]").forEach(s => s.onchange = async () => {
+    try { await api(`/api/transactions/${s.dataset.id}`, { method: "POST", body: { category: s.value } }); s.nextElementSibling.textContent = "вручную"; toast("Категория изменена"); }
+    catch (e) { toast(e.message); } });
+  const reset = $("#resetF"); if (reset) reset.onclick = e => { e.preventDefault(); state.txFilter = null; loadTx(); };
+}
+$("#txAi").dataset.wait = "ИИ разбирает…";
+$("#txAi").onclick = e => busy(e.target, async () => {
+  const r = await api("/api/ai/classify", { method: "POST", body: { company_id: state.company.id, year: state.year } });
+  toast(`ИИ проверил ${r.checked} операций, изменил категорию у ${r.changed}`); loadTx();
+});
+
+// ------------------------------------------------------------ данные
+async function loadData() {
+  if (!state.company) return;
+  const d = await api("/api/declaration?" + q());
+  $("#dIncome").value = d.declared_income ?? ""; $("#dTax").value = d.declared_tax ?? "";
+  $("#dPaid").value = d.paid_tax ?? ""; $("#dDue").value = d.due_date ?? "";
+  const w = await api(`/api/watchlist?company_id=${state.company.id}`);
+  $("#watch").value = w.map(x => (x.cp_id + " " + x.note).trim()).join("\n");
+}
+$("#importBtn").dataset.wait = "Загружаю…";
+$("#importBtn").onclick = e => busy(e.target, async () => {
+  if (!state.company) throw new Error("Сначала создайте компанию");
+  const files = [...$("#file").files]; if (!files.length) throw new Error("Выберите файл");
+  const out = [];
+  for (const f of files) {
+    const buf = new Uint8Array(await f.arrayBuffer()); let bin = "";
+    for (let i = 0; i < buf.length; i += 0x8000) bin += String.fromCharCode(...buf.subarray(i, i + 0x8000));
+    try { const r = await api("/api/import", { method: "POST", body: { company_id: state.company.id, content_b64: btoa(bin) } });
+      out.push(`${f.name}: найдено ${r.found}, добавлено ${r.added}, уже было ${r.skipped}`); }
+    catch (err) { out.push(`${f.name}: ${err.message}`); }
+  }
+  $("#importRes").innerHTML = out.map(esc).join("<br>"); $("#file").value = "";
+  await loadCompanies(state.company.id);
+});
+$("#clearTx").onclick = async () => {
+  if (!state.company || !confirm("Удалить все операции этой компании?")) return;
+  await api(`/api/transactions?company_id=${state.company.id}`, { method: "DELETE" }); toast("Операции удалены"); loadCompanies(state.company.id);
+};
+$("#saveDecl").onclick = e => busy(e.target, async () => {
+  await api("/api/declaration", { method: "POST", body: { company_id: state.company.id, year: state.year,
+    declared_income: $("#dIncome").value, declared_tax: $("#dTax").value, paid_tax: $("#dPaid").value, due_date: $("#dDue").value } });
+  toast("Декларация сохранена");
+});
+$("#saveWatch").onclick = e => busy(e.target, async () => {
+  const r = await api("/api/watchlist", { method: "POST", body: { company_id: state.company.id, text: $("#watch").value } });
+  toast(`В списке ${r.length} контрагентов`);
+});
+
+// ------------------------------------------------------------ ИИ
+async function loadAi() {
+  if (!state.company) return;
+  const s = await api("/api/settings");
+  $("#aiProvider").innerHTML = s.llm_provider === "none" ? "ИИ не настроен — выберите модель на вкладке «Настройки»." :
+    `Модель: ${esc(s.llm_provider === "anthropic" ? "Claude, " + s.anthropic_model : s.llm_model + " @ " + s.llm_base_url)}`;
+  $("#printLink").href = "/report?" + q();
+  const reps = (await api(`/api/ai/reports?company_id=${state.company.id}`)).filter(r => r.year == state.year);
+  $("#aiReportBox").innerHTML = reps.length ? `<p class="muted small">${esc(reps[0].provider)}, ${esc(reps[0].created_at.replace("T", " "))}</p>` + md(reps[0].text) : "";
+  renderChat();
+}
+$("#aiReport").dataset.wait = "ИИ анализирует… (до нескольких минут)";
+$("#aiReport").onclick = e => busy(e.target, async () => {
+  const r = await api("/api/ai/report", { method: "POST", body: { company_id: state.company.id, year: state.year } });
+  $("#aiReportBox").innerHTML = `<p class="muted small">${esc(r.provider)}, ${esc(r.created_at.replace("T", " "))}</p>` + md(r.text);
+});
+function renderChat() { $("#chat").innerHTML = state.chat.map(m => `<div class="msg ${m.role}">${m.role === "user" ? esc(m.content) : `<div class="md">${md(m.content)}</div>`}</div>`).join(""); }
+$("#askForm").onsubmit = e => { e.preventDefault(); const btn = e.target.querySelector("button"); btn.dataset.wait = "Думаю…";
+  busy(btn, async () => {
+    const question = $("#question").value.trim(); if (!question) return;
+    const history = state.chat.slice(-8);
+    state.chat.push({ role: "user", content: question }); renderChat(); $("#question").value = "";
+    try { const r = await api("/api/ai/ask", { method: "POST", body: { company_id: state.company.id, year: state.year, question, history } });
+      state.chat.push({ role: "assistant", content: r.answer }); }
+    catch (err) { state.chat.pop(); $("#question").value = question; throw err; }
+    finally { renderChat(); }
+  }); };
+
+// ------------------------------------------------------------ компания
+function fillSelect(sel, obj) { sel.innerHTML = Object.entries(obj).map(([k, v]) => `<option value="${k}">${esc(v)}</option>`).join(""); }
+async function loadCompanyForm(blank = false) {
+  fillSelect($("#cType"), state.meta.entity_types); fillSelect($("#cRegime"), state.meta.regimes);
+  const c = !blank && state.company ? (await api("/api/companies")).find(x => x.id == state.company.id) : null;
+  state.editing = c?.id || null;
+  $("#companyTitle").textContent = c ? "Компания" : "Новая компания";
+  $("#cName").value = c?.name || ""; $("#cBin").value = c?.bin || ""; $("#cType").value = c?.entity_type || "too";
+  $("#cRegime").value = c?.regime || "simplified"; $("#cVat").checked = !!c?.vat_payer; $("#cRate").value = c?.simplified_rate ?? "";
+  $("#delCompany").classList.toggle("hidden", !c);
+}
+$("#newCompany").onclick = () => loadCompanyForm(true);
+$("#saveCompany").onclick = e => busy(e.target, async () => {
+  const c = await api("/api/companies", { method: "POST", body: { id: state.editing, name: $("#cName").value, bin: $("#cBin").value,
+    entity_type: $("#cType").value, regime: $("#cRegime").value, vat_payer: $("#cVat").checked, simplified_rate: $("#cRate").value } });
+  toast("Сохранено"); await loadCompanies(c.id); loadCompanyForm();
+});
+$("#delCompany").onclick = async () => {
+  if (!state.editing || !confirm("Удалить компанию со всеми операциями и отчётами?")) return;
+  await api(`/api/companies/${state.editing}`, { method: "DELETE" }); state.company = null; await loadCompanies(); loadCompanyForm();
+};
+$("#demoBtn").dataset.wait = "Создаю…";
+$("#demoBtn").onclick = e => busy(e.target, async () => {
+  const r = await api("/api/demo", { method: "POST", body: { year: new Date().getFullYear() } });
+  state.year = new Date().getFullYear(); await loadCompanies(r.company.id); toast("Демо-компания загружена"); showTab("overview");
+});
+
+// ------------------------------------------------------------ настройки
+function toggleProvider() {
+  const p = $("#sProvider").value;
+  document.querySelectorAll(".p-openai").forEach(e => e.classList.toggle("hidden", p !== "openai"));
+  document.querySelectorAll(".p-anthropic").forEach(e => e.classList.toggle("hidden", p !== "anthropic"));
+  document.querySelectorAll(".p-mask").forEach(e => e.classList.toggle("hidden", p === "none"));
+}
+$("#sProvider").onchange = toggleProvider;
+async function loadSettings() {
+  const s = await api("/api/settings");
+  $("#sProvider").value = s.llm_provider; $("#sBase").value = s.llm_base_url; $("#sModel").value = s.llm_model;
+  $("#sAModel").value = s.anthropic_model; $("#sMask").checked = s.llm_mask === "1"; toggleProvider();
+  $("#keyNote").innerHTML = `Ключи не хранятся в программе. Claude: ${s.anthropic_key_set ? "ключ ANTHROPIC_API_KEY задан" : "задайте ANTHROPIC_API_KEY или выполните <code>ant auth login</code>"}. Локальный сервер: ${s.llm_key_set ? "LLM_API_KEY задан" : "ключ обычно не нужен (Ollama)"}. Для локального сервера на этом компьютере данные не маскируются — они никуда не уходят.`;
+  $("#lawForm").innerHTML = Object.entries(LAW_LABELS).map(([k, l]) => `<label>${esc(l)}<input data-law="${k}" value="${s.law[k]}" inputmode="decimal"></label>`).join("");
+}
+const saveAiSettings = () => api("/api/settings", { method: "POST", body: { llm_provider: $("#sProvider").value,
+  llm_base_url: $("#sBase").value, llm_model: $("#sModel").value, anthropic_model: $("#sAModel").value, llm_mask: $("#sMask").checked } });
+$("#saveSettings").onclick = e => busy(e.target, async () => { await saveAiSettings(); toast("Настройки сохранены"); });
+$("#testAi").dataset.wait = "Проверяю…";
+$("#testAi").onclick = e => busy(e.target, async () => {
+  await saveAiSettings();
+  const r = await api("/api/ai/test", { method: "POST" }); toast(`${r.provider}: ${r.reply}`, 6000);
+});
+$("#saveLaw").onclick = e => busy(e.target, async () => {
+  const law = {}; document.querySelectorAll("[data-law]").forEach(i => law[i.dataset.law] = i.value.replace(",", ".").replace(/\s/g, ""));
+  await api("/api/settings", { method: "POST", body: { law } }); toast("Параметры сохранены");
+});
+
+// ------------------------------------------------------------ старт
+async function start() {
+  const s = await api("/api/session");
+  if (!s.authed) return showLogin();
+  $("#login").classList.add("hidden"); $("#app").classList.remove("hidden");
+  $("#defaultPw").classList.toggle("hidden", !s.default_password);
+  state.meta = await api("/api/meta");
+  await loadCompanies();
+  showTab(state.company ? "overview" : "company");
+}
+start().catch(e => toast(e.message));
+</script>
+</body>
+</html>
