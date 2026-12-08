@@ -16,7 +16,8 @@ AIRPORT = (43.3521, 77.0405)
 @pytest.fixture
 def app(tmp_path, monkeypatch):
     monkeypatch.setenv("DEMO_SMS", "1")
-    for name in ("otp_phone_limiter", "otp_ip_limiter", "login_limiter", "order_limiter"):
+    for name in ("otp_phone_limiter", "otp_ip_limiter", "login_limiter", "order_limiter",
+                 "geo_limiter"):
         setattr(api_passenger, name, RateLimiter(1000, 60))
     return create_app(str(tmp_path / "t.db"), bots=False)
 

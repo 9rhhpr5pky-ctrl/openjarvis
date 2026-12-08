@@ -21,6 +21,7 @@ ACCEPT_AFTER_SEC = 5
 WAIT_TICKS = 2
 
 _wait: dict[int, int] = {}
+_path_i: dict[int, int] = {}      # заказ → индекс следующей точки маршрута
 
 
 def _step_towards(lat, lng, tlat, tlng, km):
@@ -29,6 +30,18 @@ def _step_towards(lat, lng, tlat, tlng, km):
         return tlat, tlng, True
     f = km / d
     return lat + (tlat - lat) * f, lng + (tlng - lng) * f, False
+
+
+def advance_along(lat, lng, path, idx, km):
+    """Проехать ``km`` вдоль линии маршрута от текущей точки. → (lat, lng, idx, доехали)."""
+    while idx < len(path):
+        tlat, tlng = path[idx]
+        d = pricing.haversine_km(lat, lng, tlat, tlng)
+        if d > km:
+            lat, lng, _ = _step_towards(lat, lng, tlat, tlng, km)
+            return lat, lng, idx, False
+        lat, lng, km, idx = tlat, tlng, km - d, idx + 1
+    return lat, lng, idx, True
 
 
 def _wander(lat, lng, city):
@@ -81,9 +94,12 @@ def _tick_driver(db, b: dict) -> None:
         tlat, tlng = o["to_lat"], o["to_lng"]
         if tlat is None:  # без адреса назначения — везём ~2 км в сторону центра
             tlat, tlng = city["lat"] + 0.01 * math.cos(o["id"]), city["lng"] + 0.01 * math.sin(o["id"])
-        lat, lng, done = _step_towards(lat, lng, tlat, tlng, STEP_KM * 2)
+        path = orders.route_path(o) or [[tlat, tlng]]
+        lat, lng, idx, done = advance_along(lat, lng, path, _path_i.get(o["id"], 0), STEP_KM * 2)
+        _path_i[o["id"]] = idx
         orders.set_driver_state(db, b["id"], lat=lat, lng=lng)
         if done:
+            _path_i.pop(o["id"], None)
             orders.driver_finish(db, b, o["id"])
 
 

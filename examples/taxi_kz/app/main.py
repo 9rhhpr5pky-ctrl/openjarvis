@@ -13,7 +13,7 @@ from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 
-from . import simulator
+from . import geo, simulator
 from .db import Database
 from .routes import api_dispatch, api_driver, api_passenger, pages
 from .seed import seed_demo
@@ -38,6 +38,7 @@ def create_app(db_path: str | None = None, seed: bool = True, bots: bool | None 
 
     app = FastAPI(title="Jolda Taxi", docs_url="/api/docs", redoc_url=None, lifespan=lifespan)
     app.state.db = Database(db_path)
+    app.state.geo = geo.make_provider(app.state.db)
     if seed and os.environ.get("SEED_DEMO", "1") == "1":
         seed_demo(app.state.db)
     templates = Jinja2Templates(directory=BASE / "templates")

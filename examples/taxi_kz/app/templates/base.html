@@ -26,7 +26,7 @@
   </header>
   <main class="app">{% block content %}{% endblock %}</main>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
-  <script>window.I18N = {{ i18n_json | safe }}; window.LANG = "{{ lang }}";</script>
+  <script>window.I18N = {{ i18n_json | safe }}; window.LANG = "{{ lang }}"; window.GEO = {{ geo_json | safe }};</script>
   <script src="/static/vendor/leaflet/leaflet.js"></script>
   <script src="/static/js/common.js?v=1"></script>
   {% block scripts %}{% endblock %}

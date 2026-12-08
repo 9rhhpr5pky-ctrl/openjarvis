@@ -12,9 +12,11 @@ searching → accepted → arrived → in_trip → completed
 
 from __future__ import annotations
 
+import json
 import sqlite3
 from datetime import datetime, timedelta, timezone
 
+from . import geo as geomod
 from . import pricing
 from .i18n import pick
 
@@ -101,10 +103,17 @@ def expire_stale(db) -> int:
 
 # --- Расчёт цены ------------------------------------------------------------
 
+def _route(geo, from_lat, from_lng, to_lat, to_lng) -> geomod.Route:
+    if geo is None:
+        return geomod.estimate_route(from_lat, from_lng, to_lat, to_lng)
+    return geo.route(from_lat, from_lng, to_lat, to_lng)
+
+
 def quote(db, city_id: int, from_lat: float, from_lng: float,
-          to_lat: float | None, to_lng: float | None, lang: str = "ru") -> dict:
+          to_lat: float | None, to_lng: float | None, lang: str = "ru", geo=None) -> dict:
     get_city(db, city_id)
-    km, minutes = pricing.route_estimate(from_lat, from_lng, to_lat, to_lng)
+    route = _route(geo, from_lat, from_lng, to_lat, to_lng)
+    km, minutes = route.km, route.minutes
     searching, free = city_load(db, city_id)
     surge = pricing.surge_for(searching, free)
     night = pricing.is_night()
@@ -120,7 +129,7 @@ def quote(db, city_id: int, from_lat: float, from_lng: float,
             "free_wait_min": t["free_wait_min"], "wait_per_min": t["wait_per_min"],
         })
     return {"distance_km": km, "duration_min": minutes, "surge": surge, "night": night,
-            "tariffs": items}
+            "route": {"path": route.path, "source": route.source}, "tariffs": items}
 
 
 # --- Создание заказа --------------------------------------------------------
@@ -129,22 +138,26 @@ def create_order(db, *, city_id: int, tariff: str, from_addr: str, from_lat: flo
                  from_lng: float, to_addr: str = "", to_lat: float | None = None,
                  to_lng: float | None = None, phone: str, name: str = "",
                  passenger_id: int | None = None, payment: str = "cash", comment: str = "",
-                 source: str = "app") -> dict:
+                 source: str = "app", geo=None) -> dict:
     if payment not in PAYMENTS:
         raise OrderError("bad_payment", "Неизвестный способ оплаты")
     get_city(db, city_id)
     t = get_tariff(db, city_id, tariff)
-    km, minutes = pricing.route_estimate(from_lat, from_lng, to_lat, to_lng)
+    # Маршрут строится на сервере: цене от клиента мы не доверяем.
+    route = _route(geo, from_lat, from_lng, to_lat, to_lng)
+    km, minutes = route.km, route.minutes
     searching, free = city_load(db, city_id)
     surge = pricing.surge_for(searching, free)
     price = pricing.trip_price(t, km, minutes, surge, pricing.is_night())
     try:
         oid = db.run(
             "INSERT INTO orders(city_id, passenger_id, phone, name, tariff, from_addr, from_lat, "
-            "from_lng, to_addr, to_lat, to_lng, distance_km, duration_min, surge, price, payment, "
-            "comment, source, created_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+            "from_lng, to_addr, to_lat, to_lng, distance_km, duration_min, route_path, route_source, "
+            "surge, price, payment, comment, source, created_at) "
+            "VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
             city_id, passenger_id, phone, name.strip()[:60], tariff, from_addr.strip()[:200],
-            from_lat, from_lng, to_addr.strip()[:200], to_lat, to_lng, km, minutes, surge, price,
+            from_lat, from_lng, to_addr.strip()[:200], to_lat, to_lng, km, minutes,
+            geomod.path_json(route) if route.path else None, route.source, surge, price,
             payment, comment.strip()[:300], source, iso(now_utc()))
     except sqlite3.IntegrityError:
         raise OrderError("has_active", "У вас уже есть активный заказ")
@@ -341,12 +354,20 @@ def driver_today(db, driver_id: int) -> dict:
 
 # --- Представление для клиента ---------------------------------------------
 
+def route_path(o: dict) -> list[list[float]]:
+    try:
+        return json.loads(o.get("route_path") or "[]")
+    except ValueError:
+        return []
+
+
 def order_view(db, o: dict, lang: str = "ru") -> dict:
     view = {k: o[k] for k in (
         "id", "status", "tariff", "from_addr", "from_lat", "from_lng", "to_addr", "to_lat",
         "to_lng", "distance_km", "duration_min", "surge", "price", "wait_fee", "final_price",
         "payment", "comment", "created_at", "accepted_at", "arrived_at", "started_at",
-        "finished_at", "rating", "cancelled_by", "phone", "name", "source")}
+        "finished_at", "rating", "cancelled_by", "phone", "name", "source", "route_source")}
+    view["route_path"] = route_path(o)
     t = db.one("SELECT * FROM tariffs WHERE city_id = ? AND code = ?", o["city_id"], o["tariff"])
     view["tariff_name"] = pick(t, "name", lang) if t else o["tariff"]
     view["free_wait_min"] = t["free_wait_min"] if t else 0

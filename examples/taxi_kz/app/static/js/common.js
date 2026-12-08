@@ -43,12 +43,10 @@ function toast(msg) {
   clearTimeout(toastTimer); toastTimer = setTimeout(() => el.classList.remove("show"), 3500);
 }
 
-/* Карта: OpenStreetMap через Leaflet. Для продакшна можно заменить подложку на 2GIS. */
+/* Карта: Leaflet; подложка задаётся на сервере (MAP_TILES_URL), по умолчанию OpenStreetMap. */
 function createMap(el, center, zoom = 13) {
   const map = L.map(el, { zoomControl: true, attributionControl: true }).setView(center, zoom);
-  L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
-    maxZoom: 19, attribution: "&copy; OpenStreetMap",
-  }).addTo(map);
+  L.tileLayer(window.GEO.tiles, { maxZoom: 19, attribution: window.GEO.attribution }).addTo(map);
   return map;
 }
 const ICONS = {
@@ -69,3 +67,63 @@ document.addEventListener("click", async (e) => {
     location.href = `/${LANG}/`;
   }
 });
+
+/* Линия маршрута: по дорогам (2GIS) — сплошная, оценка по прямой — пунктир. */
+function drawRoute(map, line, path, source) {
+  if (line) map.removeLayer(line);
+  if (!path || path.length < 2) return null;
+  return L.polyline(path, source === "2gis"
+    ? { color: "#0a8fb0", weight: 5, opacity: .85 }
+    : { color: "#0a8fb0", weight: 4, dashArray: "6 8" }).addTo(map);
+}
+
+/* Подсказки адресов под полем ввода (2GIS или популярные места). */
+function attachSuggest(input, { cityId, onPick }) {
+  const box = document.createElement("div");
+  box.className = "suggest"; box.hidden = true; box.setAttribute("role", "listbox");
+  input.parentElement.style.position = "relative";
+  input.insertAdjacentElement("afterend", box);
+  input.setAttribute("autocomplete", "off");
+  let items = [], active = -1, timer, seq = 0;
+
+  function close() { box.hidden = true; active = -1; }
+  function render() {
+    box.innerHTML = items.map((p, i) => `<button type="button" role="option" class="${i === active ? "active" : ""}" data-i="${i}">
+      <b>${esc(p.name)}</b>${p.address ? `<small>${esc(p.address)}</small>` : ""}</button>`).join("");
+    box.hidden = !items.length;
+  }
+  function pick(i) {
+    const p = items[i]; if (!p) return;
+    input.value = p.address ? `${p.name}, ${p.address}` : p.name;
+    close(); onPick(p);
+  }
+  input.addEventListener("input", () => {
+    clearTimeout(timer);
+    const q = input.value.trim();
+    if (q.length < 2) { items = []; close(); return; }
+    timer = setTimeout(async () => {
+      const my = ++seq;
+      try {
+        const res = await api(`/api/geo/suggest?city_id=${cityId()}&q=${encodeURIComponent(q)}`);
+        if (my !== seq) return;
+        items = res; active = -1; render();
+      } catch (_) { items = []; close(); }
+    }, 250);
+  });
+  input.addEventListener("keydown", (e) => {
+    if (box.hidden) return;
+    if (e.key === "ArrowDown") { active = Math.min(items.length - 1, active + 1); render(); e.preventDefault(); }
+    else if (e.key === "ArrowUp") { active = Math.max(0, active - 1); render(); e.preventDefault(); }
+    else if (e.key === "Enter" && active >= 0) { pick(active); e.preventDefault(); }
+    else if (e.key === "Escape") close();
+  });
+  box.addEventListener("mousedown", (e) => {          // mousedown — раньше, чем blur поля
+    const b = e.target.closest("button[data-i]"); if (!b) return;
+    e.preventDefault(); pick(+b.dataset.i);
+  });
+  input.addEventListener("blur", () => setTimeout(close, 150));
+}
+
+async function reverseAddress(lat, lng) {
+  try { return (await api(`/api/geo/reverse?lat=${lat}&lng=${lng}`)).address; } catch (_) { return null; }
+}

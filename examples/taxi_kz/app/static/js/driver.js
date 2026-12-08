@@ -1,7 +1,7 @@
 /* Приложение водителя: линия, геопозиция, предложения заказов, этапы поездки. */
 (() => {
   const $ = (id) => document.getElementById(id);
-  let map, mMe, mFrom, mTo, offerMarkers = [], last = null, geoOk = false, centered = false;
+  let map, mMe, mFrom, mTo, routeLine = null, routeFor = null, offerMarkers = [], last = null, geoOk = false, centered = false;
 
   async function refresh() {
     try { last = await api("/api/driver/state"); render(last); }
@@ -35,6 +35,7 @@
     const o = s.order;
     mFrom = setMarker(map, mFrom, o ? [o.from_lat, o.from_lng] : null, ICONS.from());
     mTo = setMarker(map, mTo, o && o.to_lat != null ? [o.to_lat, o.to_lng] : null, ICONS.to());
+    if ((o && o.id) !== routeFor) { routeFor = o && o.id; routeLine = drawRoute(map, routeLine, o && o.route_path, o && o.route_source); }
     $("current").innerHTML = o ? currentHtml(o) : "";
     if (o) bindCurrent(o);
 

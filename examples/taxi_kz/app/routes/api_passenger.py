@@ -21,6 +21,8 @@ otp_phone_limiter = RateLimiter(limit=5, window=3600)
 otp_ip_limiter = RateLimiter(limit=20, window=3600)
 login_limiter = RateLimiter(limit=10, window=600)
 order_limiter = RateLimiter(limit=20, window=3600)
+# Поиск адресов тратит платную квоту 2GIS — ограничиваем частоту с одного IP.
+geo_limiter = RateLimiter(limit=120, window=60)
 
 
 class Point(BaseModel):
@@ -90,10 +92,34 @@ def api_places(request: Request, city_id: int, lang: str = "ru", q: str = ""):
 @router.post("/quote")
 def api_quote(request: Request, body: QuoteIn, lang: str = "ru"):
     try:
+        geo_limiter.check(client_ip(request))
         return orders.quote(request.app.state.db, body.city_id, body.from_lat, body.from_lng,
-                            body.to_lat, body.to_lng, lang)
+                            body.to_lat, body.to_lng, lang, geo=request.app.state.geo)
     except orders.OrderError as e:
         order_error(e)
+
+
+@router.get("/geo/suggest")
+def api_geo_suggest(request: Request, city_id: int, q: str = "", lang: str = "ru"):
+    """Подсказки адресов и мест в городе (2GIS или популярные места из базы)."""
+    q = q.strip()[:100]
+    if len(q) < 2:
+        return []
+    geo_limiter.check(client_ip(request))
+    try:
+        city = orders.get_city(request.app.state.db, city_id)
+    except orders.OrderError as e:
+        order_error(e)
+    return [p.as_dict() for p in request.app.state.geo.suggest(city, q, lang)]
+
+
+@router.get("/geo/reverse")
+def api_geo_reverse(request: Request, lat: float, lng: float, lang: str = "ru"):
+    """Адрес по точке на карте; ``null``, если определить не удалось."""
+    if not (-90 <= lat <= 90 and -180 <= lng <= 180):
+        fail("bad_point", "Неверные координаты")
+    geo_limiter.check(client_ip(request))
+    return {"address": request.app.state.geo.reverse(lat, lng, lang)}
 
 
 # --- Вход -------------------------------------------------------------------
@@ -173,7 +199,8 @@ def api_create_order(request: Request, body: OrderIn, lang: str = "ru"):
             db, city_id=body.city_id, tariff=body.tariff, from_addr=body.from_addr,
             from_lat=body.from_lat, from_lng=body.from_lng, to_addr=body.to_addr,
             to_lat=body.to_lat, to_lng=body.to_lng, phone=user["login"], name=user["name"],
-            passenger_id=user["id"], payment=body.payment, comment=body.comment)
+            passenger_id=user["id"], payment=body.payment, comment=body.comment,
+            geo=request.app.state.geo)
     except orders.OrderError as e:
         order_error(e)
     return orders.order_view(db, o, lang)

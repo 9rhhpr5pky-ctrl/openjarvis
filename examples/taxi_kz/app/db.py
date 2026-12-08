@@ -127,6 +127,8 @@ CREATE TABLE IF NOT EXISTS orders (
     to_lng         REAL,
     distance_km    REAL NOT NULL DEFAULT 0,
     duration_min   INTEGER NOT NULL DEFAULT 0,
+    route_path     TEXT,                         -- JSON [[lat, lng], ...] линии маршрута
+    route_source   TEXT NOT NULL DEFAULT 'estimate', -- 2gis | estimate (по прямой)
     surge          REAL NOT NULL DEFAULT 1,
     price          INTEGER NOT NULL,             -- фиксированная цена при заказе, ₸
     wait_fee       INTEGER NOT NULL DEFAULT 0,   -- платное ожидание
@@ -160,6 +162,20 @@ CREATE INDEX IF NOT EXISTS ix_orders_driver ON orders(driver_id, finished_at);
 """
 
 
+# Колонки, добавленные после первой версии: старые базы дополняются при запуске.
+MIGRATIONS = [
+    ("orders", "route_path", "TEXT"),
+    ("orders", "route_source", "TEXT NOT NULL DEFAULT 'estimate'"),
+]
+
+
+def migrate(conn: sqlite3.Connection) -> None:
+    for table, column, ddl in MIGRATIONS:
+        cols = {r[1] for r in conn.execute(f"PRAGMA table_info({table})")}
+        if column not in cols:
+            conn.execute(f"ALTER TABLE {table} ADD COLUMN {column} {ddl}")
+
+
 def db_path() -> str:
     return os.environ.get("DB_PATH", str(Path(__file__).resolve().parent.parent / "data" / "taxi.db"))
 
@@ -173,6 +189,7 @@ def connect(path: str | None = None) -> sqlite3.Connection:
     conn.execute("PRAGMA foreign_keys = ON")
     conn.execute("PRAGMA journal_mode = WAL")
     conn.executescript(SCHEMA)
+    migrate(conn)
     return conn
 
 

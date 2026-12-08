@@ -9,6 +9,7 @@
 from __future__ import annotations
 
 import json
+import os
 
 from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import RedirectResponse
@@ -28,6 +29,16 @@ def _ctx(request: Request, lang: str, page: str) -> dict:
         "lang_urls": {code: "/" + code + path[len(lang) + 1:] for code in LANGS},
         "user": current_user(request),
         "i18n_json": json.dumps(strings(lang), ensure_ascii=False),
+        "geo_json": json.dumps(map_config(request), ensure_ascii=False),
+    }
+
+
+def map_config(request: Request) -> dict:
+    """Настройки карты для браузера. Ключ 2GIS сюда не попадает — он только на сервере."""
+    return {
+        "provider": request.app.state.geo.name,
+        "tiles": os.environ.get("MAP_TILES_URL", "https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"),
+        "attribution": os.environ.get("MAP_TILES_ATTRIBUTION", "&copy; OpenStreetMap"),
     }
 
 

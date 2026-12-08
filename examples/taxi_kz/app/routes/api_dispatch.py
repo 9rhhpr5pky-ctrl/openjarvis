@@ -101,7 +101,8 @@ def api_phone_order(request: Request, body: PhoneOrderIn, lang: str = "ru"):
             db, city_id=_city(user, body.city_id), tariff=body.tariff, from_addr=body.from_addr,
             from_lat=body.from_lat, from_lng=body.from_lng, to_addr=body.to_addr,
             to_lat=body.to_lat, to_lng=body.to_lng, phone=phone, name=body.name,
-            payment=body.payment, comment=body.comment, source="dispatch")
+            payment=body.payment, comment=body.comment, source="dispatch",
+            geo=request.app.state.geo)
     except orders.OrderError as e:
         order_error(e)
     return orders.order_view(db, o, lang)

@@ -17,14 +17,24 @@
     map = createMap("map", [c.lat, c.lng], 12);
     layers = L.layerGroup().addTo(map);
     map.on("click", (e) => {
-      if (!poFrom || poTo) { poFrom = [e.latlng.lat, e.latlng.lng]; poTo = null; }
+      const f = $("phone-order");
+      const field = (!poFrom || poTo) ? f.from_addr : f.to_addr;
+      if (!poFrom || poTo) { poFrom = [e.latlng.lat, e.latlng.lng]; poTo = null; f.to_addr.value = ""; }
       else poTo = [e.latlng.lat, e.latlng.lng];
-      mPoFrom = setMarker(map, mPoFrom, poFrom, ICONS.from());
-      mPoTo = setMarker(map, mPoTo, poTo, ICONS.to());
-      $("po-points").textContent = (poFrom ? "✓ " + T.where_from : "") + (poTo ? " ✓ " + T.where_to : "");
+      markPo();
+      reverseAddress(e.latlng.lat, e.latlng.lng).then((a) => { if (a) field.value = a; });
     });
     drawMap();
+    const f = $("phone-order");
+    attachSuggest(f.from_addr, { cityId: () => cityId, onPick: (p) => { poFrom = [p.lat, p.lng]; poTo = null; markPo(); map.panTo(poFrom); } });
+    attachSuggest(f.to_addr, { cityId: () => cityId, onPick: (p) => { if (poFrom) { poTo = [p.lat, p.lng]; markPo(); } } });
     setInterval(refresh, 4000);
+  }
+
+  function markPo() {
+    mPoFrom = setMarker(map, mPoFrom, poFrom, ICONS.from());
+    mPoTo = setMarker(map, mPoTo, poTo, ICONS.to());
+    $("po-points").textContent = (poFrom ? "✓ " + T.where_from : "") + (poTo ? " ✓ " + T.where_to : "");
   }
 
   async function refresh() {

@@ -31,7 +31,7 @@
       redrawPoints(); loadPlaces(); requote();
     };
     map = createMap("map", [state.city.lat, state.city.lng]);
-    map.on("click", (e) => setPoint(state.target, e.latlng.lat, e.latlng.lng, null));
+    map.on("click", (e) => setPoint(state.target, e.latlng.lat, e.latlng.lng, null, true));
     bindOrderForm();
     bindLogin();
     const me = await api("/api/me");
@@ -69,6 +69,12 @@
 
   // --- Форма заказа --------------------------------------------------------
   function bindOrderForm() {
+    for (const which of ["from", "to"]) {
+      attachSuggest($(which + "-input"), {
+        cityId: () => state.city.id,
+        onPick: (p) => { setPoint(which, p.lat, p.lng, $(which + "-input").value); map.panTo([p.lat, p.lng]); },
+      });
+    }
     document.querySelectorAll(".route-row").forEach(row => {
       row.querySelector("input").addEventListener("focus", () => setTarget(row.dataset.target));
     });
@@ -78,7 +84,7 @@
     $("locate-btn").onclick = () => {
       if (!navigator.geolocation) return;
       navigator.geolocation.getCurrentPosition(
-        (p) => { setPoint("from", p.coords.latitude, p.coords.longitude, T.my_location); map.setView([p.coords.latitude, p.coords.longitude], 15); },
+        (p) => { setPoint("from", p.coords.latitude, p.coords.longitude, null, true); map.setView([p.coords.latitude, p.coords.longitude], 15); },
         () => toast(T.drv_geo_hint), { enableHighAccuracy: true, timeout: 8000 });
     };
     $("order-btn").onclick = createOrder;
@@ -103,25 +109,30 @@
     });
   }
 
-  function setPoint(which, lat, lng, addr) {
+  // lookup=true: точка поставлена на карте — спрашиваем адрес у геокодера.
+  function setPoint(which, lat, lng, addr, lookup = false) {
     const input = $(which + "-input");
-    const name = addr || input.value.trim() || `${T.point_on_map} ${lat.toFixed(4)}, ${lng.toFixed(4)}`;
-    state[which] = { lat, lng, addr: name };
+    const name = addr || `${T.point_on_map} ${lat.toFixed(4)}, ${lng.toFixed(4)}`;
+    const point = { lat, lng, addr: name };
+    state[which] = point;
     input.value = name;
     redrawPoints();
     if (which === "from") setTarget("to");
     requote();
+    if (lookup) reverseAddress(lat, lng).then((a) => {
+      if (a && state[which] === point) { point.addr = a; input.value = a; }  // точку не успели сменить
+    });
   }
 
   function redrawPoints() {
     mFrom = setMarker(map, mFrom, state.from && [state.from.lat, state.from.lng], ICONS.from());
     mTo = setMarker(map, mTo, state.to && [state.to.lat, state.to.lng], ICONS.to());
-    if (routeLine) { map.removeLayer(routeLine); routeLine = null; }
-    if (state.from && state.to) {
-      routeLine = L.polyline([[state.from.lat, state.from.lng], [state.to.lat, state.to.lng]],
-        { color: "#0a8fb0", weight: 4, dashArray: "6 8" }).addTo(map);
-      map.fitBounds(routeLine.getBounds(), { padding: [50, 50], maxZoom: 15 });
-    }
+    if (!(state.from && state.to)) routeLine = drawRoute(map, routeLine, null);
+  }
+
+  function showRoute(path, source, fit) {
+    routeLine = drawRoute(map, routeLine, path, source);
+    if (routeLine && fit) map.fitBounds(routeLine.getBounds(), { padding: [50, 50], maxZoom: 15 });
   }
 
   let quoteSeq = 0;
@@ -132,7 +143,9 @@
     if (state.to) Object.assign(body, { to_lat: state.to.lat, to_lng: state.to.lng });
     try {
       const q = await api("/api/quote", { method: "POST", body });
-      if (seq === quoteSeq) renderTariffs(q);
+      if (seq !== quoteSeq) return;
+      renderTariffs(q);
+      if (state.to) showRoute(q.route.path, q.route.source, true);
     } catch (ex) { toast(errorText(ex)); }
   }
 
@@ -254,6 +267,12 @@
     state.to = o.to_lat != null ? { lat: o.to_lat, lng: o.to_lng, addr: o.to_addr } : null;
     mFrom = setMarker(map, mFrom, [o.from_lat, o.from_lng], ICONS.from());
     mTo = setMarker(map, mTo, state.to && [o.to_lat, o.to_lng], ICONS.to());
+    if (state.routeFor !== o.id) { state.routeFor = o.id; showRoute(o.route_path, o.route_source, !o.driver); }
+    // после посадки показываем весь маршрут целиком
+    if (o.status === "in_trip" && routeLine && state.tripFitFor !== o.id) {
+      state.tripFitFor = o.id;
+      map.fitBounds(routeLine.getBounds(), { padding: [60, 60], maxZoom: 16 });
+    }
     const showCar = d && d.lat != null && ["accepted", "arrived", "in_trip"].includes(o.status);
     mCar = setMarker(map, mCar, showCar ? [d.lat, d.lng] : null, ICONS.car());
     // один раз показать на карте и машину, и точку подачи
@@ -265,7 +284,7 @@
 
   function resetOrder() {
     clearInterval(state.poll);
-    state.order = null;
+    state.order = null; state.routeFor = null;
     mCar = setMarker(map, mCar, null);
     $("from-input").value = state.from ? state.from.addr : "";
     $("to-input").value = state.to ? state.to.addr : "";
