@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% block title %}{{ t.disp_title }} — Jolda{% endblock %}
+{% block topbar %}
+  {% if user.role == 'admin' %}<select id="city-select" class="city-select" aria-label="{{ t.disp_city }}"></select>{% endif %}
+  <span class="who">{{ user.name }}</span>
+{% endblock %}
+{% block content %}
+<div class="dispatch">
+  <div class="kpis" id="kpis"></div>
+  <div class="dispatch-grid">
+    <div class="map map-panel" id="map"></div>
+    <form class="card phone-order" id="phone-order">
+      <h3>{{ t.disp_phone_order }}</h3>
+      <div class="row-2">
+        <label>{{ t.disp_client_phone }}<input name="phone" type="tel" required placeholder="{{ t.phone_ph }}"></label>
+        <label>{{ t.disp_client_name }}<input name="name" maxlength="60"></label>
+      </div>
+      <label>{{ t.where_from }}<input name="from_addr" required></label>
+      <label>{{ t.where_to }}<input name="to_addr" placeholder="{{ t.where_to_hint }}"></label>
+      <p class="hint">{{ t.disp_pick_hint }} <span id="po-points"></span></p>
+      <div class="row-2">
+        <label>{{ t.tariff }}<select name="tariff" id="po-tariff"></select></label>
+        <label>{{ t.payment }}<select name="payment">
+          <option value="cash">{{ t.pay_cash }}</option><option value="kaspi">{{ t.pay_kaspi }}</option><option value="card">{{ t.pay_card }}</option>
+        </select></label>
+      </div>
+      <p class="error" id="po-error" hidden></p>
+      <button type="submit" class="btn btn-primary btn-block">{{ t.disp_create }}</button>
+    </form>
+  </div>
+  <div class="dispatch-grid">
+    <div class="card table-card">
+      <h3>{{ t.disp_orders }}</h3>
+      <div class="table-wrap"><table class="table">
+        <thead><tr><th>{{ t.col_id }}</th><th>{{ t.col_time }}</th><th>{{ t.col_route }}</th><th>{{ t.col_client }}</th>
+          <th>{{ t.col_driver }}</th><th>{{ t.col_price }}</th><th>{{ t.col_status }}</th><th></th></tr></thead>
+        <tbody id="orders-body"></tbody>
+      </table></div>
+    </div>
+    <div class="card">
+      <h3>{{ t.disp_drivers }}</h3>
+      <ul class="driver-list" id="drivers"></ul>
+    </div>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}<script>window.USER_ROLE = "{{ user.role }}";</script><script src="/static/js/dispatch.js?v=1"></script>{% endblock %}

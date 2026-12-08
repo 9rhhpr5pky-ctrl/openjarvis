@@ -1,0 +1,79 @@
+{% extends "base.html" %}
+{% block topbar %}
+  <select id="city-select" class="city-select" aria-label="{{ t.disp_city }}"></select>
+  <a class="btn-link hide-sm" href="/{{ lang }}/staff">{{ t.staff_link }}</a>
+{% endblock %}
+{% block content %}
+<div class="map" id="map"></div>
+<aside class="sheet" id="sheet">
+  <!-- 1. Вход по SMS -->
+  <section class="view" id="v-login" hidden>
+    <h2>{{ t.login_title }}</h2>
+    <p class="muted">{{ t.login_hint }}</p>
+    <form id="otp-form">
+      <label>{{ t.phone }}<input name="phone" type="tel" inputmode="tel" placeholder="{{ t.phone_ph }}" required autocomplete="tel"></label>
+      <label>{{ t.your_name }}<input name="name" maxlength="60" autocomplete="given-name"></label>
+      <button type="submit" class="btn btn-primary btn-block">{{ t.btn_get_code }}</button>
+    </form>
+    <form id="code-form" hidden>
+      <p class="demo-code" id="demo-code" hidden></p>
+      <label>{{ t.code }}<input name="code" inputmode="numeric" maxlength="6" required autocomplete="one-time-code"></label>
+      <button type="submit" class="btn btn-primary btn-block">{{ t.btn_login }}</button>
+      <button type="button" class="btn-link" id="change-phone">{{ t.change_phone }}</button>
+    </form>
+    <p class="error" id="login-error" hidden></p>
+  </section>
+
+  <!-- 2. Новый заказ -->
+  <section class="view" id="v-order" hidden>
+    <div class="route">
+      <div class="route-row" data-target="from">
+        <span class="dot dot-from"></span>
+        <input id="from-input" placeholder="{{ t.where_from }}" autocomplete="off">
+        <button type="button" class="icon-btn" id="locate-btn" title="{{ t.my_location }}">◎</button>
+      </div>
+      <div class="route-row" data-target="to">
+        <span class="dot dot-to"></span>
+        <input id="to-input" placeholder="{{ t.where_to }} · {{ t.where_to_hint }}" autocomplete="off">
+        <button type="button" class="icon-btn" id="clear-to" title="×">×</button>
+      </div>
+      <p class="hint" id="pick-hint">{{ t.pick_on_map }}: <b id="pick-target">{{ t.where_from }}</b></p>
+      <div class="places" id="places"></div>
+    </div>
+    <div class="trip-meta" id="trip-meta"></div>
+    <div class="tariffs" id="tariffs" role="radiogroup" aria-label="{{ t.tariff }}"></div>
+    <div class="row-2">
+      <label>{{ t.payment }}
+        <select id="payment">
+          <option value="cash">{{ t.pay_cash }}</option>
+          <option value="kaspi">{{ t.pay_kaspi }}</option>
+          <option value="card">{{ t.pay_card }}</option>
+        </select>
+      </label>
+      <label>{{ t.comment }}<input id="comment" maxlength="300" placeholder="{{ t.comment_ph }}"></label>
+    </div>
+    <p class="error" id="order-error" hidden></p>
+    <button class="btn btn-primary btn-block btn-big" id="order-btn">{{ t.btn_order }}</button>
+    <button class="btn-link" id="history-btn">{{ t.history }}</button>
+  </section>
+
+  <!-- 3. Активный заказ -->
+  <section class="view" id="v-active" hidden>
+    <div class="status-head">
+      <div class="pulse" id="status-pulse"></div>
+      <div><h2 id="status-title"></h2><p class="muted" id="status-sub"></p></div>
+    </div>
+    <div class="driver-card" id="driver-card" hidden></div>
+    <div class="trip-summary" id="trip-summary"></div>
+    <div class="actions" id="active-actions"></div>
+  </section>
+
+  <!-- 4. История -->
+  <section class="view" id="v-history" hidden>
+    <h2>{{ t.history }}</h2>
+    <div id="history-list"></div>
+    <button class="btn btn-ghost btn-block" id="history-close">{{ t.close }}</button>
+  </section>
+</aside>
+{% endblock %}
+{% block scripts %}<script src="/static/js/passenger.js?v=1"></script>{% endblock %}

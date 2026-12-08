@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block title %}{{ t.drv_online }} — Jolda{% endblock %}
+{% block topbar %}
+  <button class="online-toggle" id="online-toggle" aria-pressed="false">
+    <span class="knob"></span><span id="online-label">{{ t.drv_offline }}</span>
+  </button>
+{% endblock %}
+{% block content %}
+<div class="map" id="map"></div>
+<aside class="sheet">
+  <div class="driver-head" id="driver-head"></div>
+  <div class="stats-mini" id="today"></div>
+  <p class="hint" id="geo-hint" hidden>{{ t.drv_geo_hint }}</p>
+  <section id="current"></section>
+  <section id="offers-wrap">
+    <h3>{{ t.drv_offers }}</h3>
+    <div id="offers"></div>
+  </section>
+</aside>
+{% endblock %}
+{% block scripts %}<script src="/static/js/driver.js?v=1"></script>{% endblock %}

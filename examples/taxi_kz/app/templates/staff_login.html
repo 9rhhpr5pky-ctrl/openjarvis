@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block title %}{{ t.staff_title }} — Jolda{% endblock %}
+{% block topbar %}<a class="btn-link" href="/{{ lang }}/">{{ t.passenger_link }}</a>{% endblock %}
+{% block content %}
+<section class="center-card">
+  <form class="card" id="staff-form" autocomplete="on">
+    <h1>{{ t.staff_title }}</h1>
+    <label>{{ t.login }}<input name="login" required autocomplete="username"></label>
+    <label>{{ t.password }}<input name="password" type="password" required autocomplete="current-password"></label>
+    <p class="error" id="staff-error" hidden></p>
+    <button class="btn btn-primary btn-block" type="submit">{{ t.btn_login }}</button>
+    <p class="hint">Демо: водитель <code>+7 701 111 11 11</code> / <code>driver123</code>,
+      таксопарк <code>alatau</code> / <code>park123</code>, админ <code>admin</code> / <code>admin123</code></p>
+  </form>
+</section>
+{% endblock %}
+{% block scripts %}
+<script>
+document.getElementById("staff-form").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const f = e.target, err = document.getElementById("staff-error");
+  err.hidden = true;
+  try {
+    const r = await api("/api/auth/login", { method: "POST", body: { login: f.login.value, password: f.password.value } });
+    location.href = `/${LANG}/` + (r.user.role === "driver" ? "driver" : "dispatch");
+  } catch (ex) { err.textContent = errorText(ex); err.hidden = false; }
+});
+</script>
+{% endblock %}
