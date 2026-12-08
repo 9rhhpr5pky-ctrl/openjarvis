@@ -189,6 +189,10 @@ class LLM:
 def analysis_brief(a: dict, m: Masker, top_n: int = 25) -> str:
     """Компактная сводка анализа для модели."""
     c, s, t = a["company"], a["summary"], a["tax"]
+    for cp in s["counterparties"][:top_n]:  # крупные — первыми номерами
+        m.name(cp["name"], cp["cp_id"])
+    for name, cp_id in a.get("parties", []):
+        m.name(name, cp_id)
     lines = [
         f"Налогоплательщик: {'ТОО/юрлицо' if c['entity_type'] == 'too' else 'ИП'}, "
         f"режим: {t['regime_label']}, плательщик НДС: {'да' if c['vat_payer'] else 'нет'}.",
@@ -213,6 +217,20 @@ def analysis_brief(a: dict, m: Masker, top_n: int = 25) -> str:
     for cp in s["counterparties"][:top_n]:
         lines.append(f"- {m.name(cp['name'], cp['cp_id'])}: получено {fmt_money(cp['in'])}, "
                      f"перечислено {fmt_money(cp['out'])}, операций {cp['count']}")
+    r = a.get("reconcile") or {}
+    if r.get("has_esf"):
+        lines.append(
+            f"\nЭСФ за год: выписано {r['esf_out_count']} на {fmt_money(r['esf_out_total'])} "
+            f"(НДС {fmt_money(r['esf_out_vat'])}), получено {r['esf_in_count']} на "
+            f"{fmt_money(r['esf_in_total'])} (НДС {fmt_money(r['esf_in_vat'])}), "
+            f"недействующих {r['esf_inactive']}.")
+    if r.get("has_ledger"):
+        lines.append("Лицевой счёт (КБК: начислено / уплачено / пеня / штраф / долг):")
+        for x in r["ledger"]:
+            lines.append(f"- {x['kbk']} {x['tax_name']}: {fmt_money(x['accrued'])} / "
+                         f"{fmt_money(x['paid'])} / {fmt_money(x['penalty'])} / "
+                         f"{fmt_money(x['fine'])} / {fmt_money(x['debt'])}")
+        lines.append(f"Уплачено налогов и взносов по банку: {fmt_money(r['bank_tax_paid'])}.")
     lines.append(f"\nРиски, найденные правилами (общий уровень: {a['risk']['label']}):")
     if not a["findings"]:
         lines.append("- не найдено")

@@ -36,7 +36,8 @@
   th, td { padding:6px 8px; border-bottom:1px solid var(--line); text-align:left; vertical-align:top; }
   th { color:var(--muted); font-weight:500; position:sticky; top:0; background:#fff; }
   td.num, th.num { text-align:right; white-space:nowrap; font-variant-numeric:tabular-nums; }
-  .in { color:var(--ok); } .out { color:var(--ink); }
+  .in { color:var(--ok); } .out { color:var(--ink); } .bad { color:var(--high); font-weight:600; }
+  .card h3 { font-size:14px; margin:16px 0 6px; }
   .finding { border:1px solid var(--line); border-left:4px solid var(--low); border-radius:8px; padding:10px 14px; margin-bottom:10px; background:#fff; }
   .finding.high { border-left-color:var(--high); } .finding.medium { border-left-color:var(--med); }
   .finding .t { font-weight:600; } .finding .rec { color:var(--muted); margin-top:4px; }
@@ -101,10 +102,25 @@
   <section id="tab-data" class="hidden">
     <div class="card">
       <h2>Импорт банковской выписки</h2>
-      <p class="muted">Форматы: файл обмена с клиент-банком <b>1CClientBankExchange</b> (.txt) или таблица <b>CSV</b> с колонками «Дата», «Сумма» (или «Поступление»/«Списание»), «Контрагент», «БИН/ИИН», «Назначение», «КНП». Кодировки UTF-8 и Windows-1251. Повторно загруженные операции не дублируются.</p>
-      <div class="row"><input type="file" id="file" accept=".txt,.csv,.tsv" multiple><button class="primary" id="importBtn">Загрузить</button>
+      <p class="muted">Форматы: файл обмена с клиент-банком <b>1CClientBankExchange</b> (.txt) или таблица <b>CSV / Excel (.xlsx)</b> с колонками «Дата», «Сумма» (или «Поступление»/«Списание»), «Контрагент», «БИН/ИИН», «Назначение», «КНП». Кодировки UTF-8 и Windows-1251. Повторно загруженные операции не дублируются.</p>
+      <div class="row"><input type="file" id="file" accept=".txt,.csv,.tsv,.xlsx" multiple><button class="primary" id="importBtn">Загрузить</button>
       <button id="clearTx">Удалить все операции компании</button></div>
       <div id="importRes" class="muted" style="margin-top:8px"></div>
+    </div>
+    <div class="card">
+      <h2>ЭСФ из ИС ЭСФ</h2>
+      <p class="muted">В ИС ЭСФ (esf.gov.kz) откройте журнал ЭСФ, задайте период и выгрузите список в <b>XML</b> или <b>Excel</b>; подойдут и ответы API (SOAP). Программа сама поймёт, какие ЭСФ получены, а какие выписаны, — по БИН компании. Повторная загрузка обновит статусы (отозван, аннулирован). Вход в ИС ЭСФ и ключ ЭЦП программе не нужны.</p>
+      <div class="row"><input type="file" id="esfFile" accept=".xml,.xlsx,.csv,.txt" multiple><button class="primary" id="esfBtn" data-src="esf">Загрузить ЭСФ</button>
+      <button id="esfClear" data-src="esf">Удалить все ЭСФ</button></div>
+      <div id="esfRes" class="muted" style="margin-top:8px"></div>
+      <details style="margin-top:8px"><summary>ЭСФ за <span class="yr"></span> год</summary><div class="tablewrap"><table id="esfTable"></table></div></details>
+    </div>
+    <div class="card">
+      <h2>Лицевой счёт из кабинета налогоплательщика</h2>
+      <p class="muted">В кабинете налогоплательщика (КНП ИСНА) или на eGov закажите выписку из лицевого счёта за период и сохраните её в <b>Excel (.xlsx)</b> или <b>CSV</b>. Нужны колонки «Дата», «КБК» и суммы: «Сумма» с видом операции или «Начислено» / «Уплачено» / «Пеня». Программа покажет долг по каждому КБК и сверит уплату с банком.</p>
+      <div class="row"><input type="file" id="ledgerFile" accept=".xlsx,.csv,.txt" multiple><button class="primary" id="ledgerBtn" data-src="ledger">Загрузить лицевой счёт</button>
+      <button id="ledgerClear" data-src="ledger">Удалить лицевой счёт</button></div>
+      <div id="ledgerRes" class="muted" style="margin-top:8px"></div>
     </div>
     <div class="card">
       <h2>Декларация за <span class="yr"></span> год</h2>
@@ -294,11 +310,29 @@ async function loadOverview() {
         <div>${esc(f.details)}</div><div class="rec">→ ${esc(f.recommendation)}</div>
         ${f.tx_ids.length ? `<a href="#" class="small" data-f="${i}">Показать операции (${f.tx_ids.length})</a>` : ""}</div>`).join("") || "<p>Правила не нашли рисков. Это не гарантия — попросите ИИ-аудитора проверить данные.</p>"}
     </div>
+    ${reconHtml(a)}
     <div class="card"><h2>По категориям</h2><table><tr><th>Категория</th><th class="num">Поступило</th><th class="num">Списано</th><th class="num">Операций</th></tr>
       ${cats.map(c => `<tr><td>${esc(c.label)}</td><td class="num">${money(c.in)}</td><td class="num">${money(c.out)}</td><td class="num">${c.count}</td></tr>`).join("")}</table></div>
     <div class="card"><h2>Крупнейшие контрагенты</h2><table><tr><th>Контрагент</th><th>БИН/ИИН</th><th class="num">Получено</th><th class="num">Перечислено</th><th class="num">Операций</th></tr>
       ${s.counterparties.slice(0, 15).map(c => `<tr><td>${esc(c.name)}</td><td>${esc(c.cp_id)}</td><td class="num">${money(c.in)}</td><td class="num">${money(c.out)}</td><td class="num">${c.count}</td></tr>`).join("")}</table></div>`;
   el.querySelectorAll("a[data-f]").forEach(link => link.onclick = e => { e.preventDefault(); state.txFilter = new Set(a.findings[+link.dataset.f].tx_ids); showTab("tx"); });
+}
+
+function reconHtml(a) {
+  const r = a.reconcile || {}, s = a.summary;
+  if (!r.has_esf && !r.has_ledger)
+    return `<div class="card"><h2>Сверка с ЭСФ и кабинетом налогоплательщика</h2><p class="muted">Загрузите журнал ЭСФ и выписку из лицевого счёта на вкладке «Данные» — программа сверит их с банком и декларацией.</p><button onclick="showTab('data')">Загрузить</button></div>`;
+  const row = (k, ...v) => `<tr><td>${k}</td>${v.map(x => `<td class="num">${x}</td>`).join("")}</tr>`;
+  let html = `<div class="card"><h2>Сверка: банк — ЭСФ — лицевой счёт</h2>`;
+  if (r.has_esf) html += `<table><tr><th></th><th class="num">ЭСФ, шт.</th><th class="num">Сумма с НДС</th><th class="num">НДС</th><th class="num">По банку</th></tr>
+    ${row("Выписано (продажи)", r.esf_out_count, money(r.esf_out_total), money(r.esf_out_vat), money(s.income))}
+    ${row("Получено (покупки)", r.esf_in_count, money(r.esf_in_total), money(r.esf_in_vat), money((s.by_category.supplier || {}).out || 0))}
+    ${r.vat_payable != null ? row("НДС к уплате по ЭСФ", "", "", money(r.vat_payable), "") : ""}</table>
+    ${r.esf_inactive ? `<p class="muted small">Недействующих ЭСФ (отозваны, аннулированы, отклонены): ${r.esf_inactive}</p>` : ""}`;
+  if (r.has_ledger) html += `<h3>Лицевой счёт</h3><table><tr><th>КБК</th><th>Налог</th><th class="num">Начислено</th><th class="num">Уплачено</th><th class="num">Пеня</th><th class="num">Штраф</th><th class="num">Долг (+) / переплата (−)</th></tr>
+    ${r.ledger.map(l => `<tr><td>${esc(l.kbk)}</td><td>${esc(l.tax_name)}</td><td class="num">${money(l.accrued)}</td><td class="num">${money(l.paid)}</td><td class="num">${money(l.penalty)}</td><td class="num">${money(l.fine)}</td><td class="num ${l.debt > 1 ? "bad" : ""}">${money(l.debt)}</td></tr>`).join("")}</table>
+    <p class="muted small">Уплачено налогов и взносов по банку: ${money(r.bank_tax_paid)}, по лицевому счёту: ${money(r.ledger_paid)}.</p>`;
+  return html + `</div>`;
 }
 
 // ------------------------------------------------------------ операции
@@ -341,6 +375,42 @@ async function loadData() {
   $("#dPaid").value = d.paid_tax ?? ""; $("#dDue").value = d.due_date ?? "";
   const w = await api(`/api/watchlist?company_id=${state.company.id}`);
   $("#watch").value = w.map(x => (x.cp_id + " " + x.note).trim()).join("\n");
+  const src = await api(`/api/sources?company_id=${state.company.id}`);
+  const span = x => x.n ? `загружено ${x.n}, с ${x.first.split("-").reverse().join(".")} по ${x.last.split("-").reverse().join(".")}` : "пока не загружено";
+  if (!$("#esfRes").dataset.fresh) $("#esfRes").textContent = "ЭСФ: " + span(src.esf);
+  if (!$("#ledgerRes").dataset.fresh) $("#ledgerRes").textContent = "Лицевой счёт: " + span(src.ledger);
+  const inv = await api("/api/esf?" + q());
+  const st = state.meta.esf_statuses || {};
+  $("#esfTable").innerHTML = `<tr><th>Дата</th><th>Оборот</th><th>Рег. номер</th><th></th><th>Контрагент</th><th class="num">Сумма</th><th class="num">НДС</th><th>Статус</th></tr>` +
+    inv.slice(0, 500).map(i => `<tr><td>${i.date.split("-").reverse().join(".")}</td><td>${i.turnover_date.split("-").reverse().join(".")}</td><td>${esc(i.reg_no || i.num)}</td>
+      <td>${i.direction === "in" ? "получен" : "выписан"}</td><td>${esc(i.counterparty)}<div class="muted small">${esc(i.cp_id)}</div></td>
+      <td class="num">${money(i.total)}</td><td class="num">${money(i.vat)}</td><td class="${i.status === "active" ? "" : "bad"}">${esc(st[i.status] || i.status)}</td></tr>`).join("") +
+    (inv.length ? "" : "<tr><td colspan=8 class='empty'>Нет ЭСФ за этот год</td></tr>");
+}
+async function fileB64(f) {
+  const buf = new Uint8Array(await f.arrayBuffer()); let bin = "";
+  for (let i = 0; i < buf.length; i += 0x8000) bin += String.fromCharCode(...buf.subarray(i, i + 0x8000));
+  return btoa(bin);
+}
+for (const src of ["esf", "ledger"]) {
+  const btn = $(`#${src}Btn`), res = $(`#${src}Res`);
+  btn.dataset.wait = "Загружаю…";
+  btn.onclick = e => busy(e.target, async () => {
+    if (!state.company) throw new Error("Сначала создайте компанию");
+    const files = [...$(`#${src}File`).files]; if (!files.length) throw new Error("Выберите файл");
+    const out = [];
+    for (const f of files) {
+      try { const r = await api(`/api/${src}/import`, { method: "POST", body: { company_id: state.company.id, content_b64: await fileB64(f) } });
+        out.push(`${f.name}: найдено ${r.found}, добавлено ${r.added}` + (r.updated ? `, обновлён статус у ${r.updated}` : "") + `, уже было ${r.skipped}` + (r.foreign ? `, чужих пропущено ${r.foreign}` : "")); }
+      catch (err) { out.push(`${f.name}: ${err.message}`); }
+    }
+    res.innerHTML = out.map(esc).join("<br>"); res.dataset.fresh = "1"; $(`#${src}File`).value = "";
+    await loadData(); delete res.dataset.fresh;
+  });
+  $(`#${src}Clear`).onclick = async () => {
+    if (!state.company || !confirm(src === "esf" ? "Удалить все ЭСФ этой компании?" : "Удалить лицевой счёт этой компании?")) return;
+    await api(`/api/${src}?company_id=${state.company.id}`, { method: "DELETE" }); toast("Удалено"); loadData();
+  };
 }
 $("#importBtn").dataset.wait = "Загружаю…";
 $("#importBtn").onclick = e => busy(e.target, async () => {
@@ -348,9 +418,7 @@ $("#importBtn").onclick = e => busy(e.target, async () => {
   const files = [...$("#file").files]; if (!files.length) throw new Error("Выберите файл");
   const out = [];
   for (const f of files) {
-    const buf = new Uint8Array(await f.arrayBuffer()); let bin = "";
-    for (let i = 0; i < buf.length; i += 0x8000) bin += String.fromCharCode(...buf.subarray(i, i + 0x8000));
-    try { const r = await api("/api/import", { method: "POST", body: { company_id: state.company.id, content_b64: btoa(bin) } });
+    try { const r = await api("/api/import", { method: "POST", body: { company_id: state.company.id, content_b64: await fileB64(f) } });
       out.push(`${f.name}: найдено ${r.found}, добавлено ${r.added}, уже было ${r.skipped}`); }
     catch (err) { out.push(`${f.name}: ${err.message}`); }
   }

@@ -3,7 +3,9 @@
 Без внешних зависимостей: SQLite + стандартная библиотека.
 
 Что умеет:
-- импорт банковских выписок (формат 1CClientBankExchange и CSV);
+- импорт банковских выписок (формат 1CClientBankExchange, CSV, Excel);
+- импорт журнала ЭСФ и выписки из лицевого счёта КНП и сверка
+  «банк — ЭСФ — лицевой счёт — декларация» (модуль ``kgd``);
 - проверка контрольного разряда БИН/ИИН;
 - классификация платежей (выручка, поставщики, зарплата, налоги, займы…);
 - правила поиска налоговых рисков с объяснением и рекомендацией;
@@ -154,7 +156,10 @@ def parse_amount(text) -> float:
 
 
 def parse_date(text: str) -> str:
-    s = (text or "").strip()[:10]
+    s = (text or "").strip()
+    if re.fullmatch(r"\d{5}(\.\d+)?", s):  # дата из Excel: число дней с 30.12.1899
+        return date.fromordinal(date(1899, 12, 30).toordinal() + int(float(s))).isoformat()
+    s = s[:10]
     for fmt in ("%d.%m.%Y", "%Y-%m-%d", "%d/%m/%Y", "%d.%m.%y"):
         try:
             return datetime.strptime(s, fmt).date().isoformat()
@@ -342,7 +347,24 @@ def parse_csv(text: str) -> list[dict]:
     return rows
 
 
+def _b64(content_b64: str) -> bytes:
+    try:
+        raw = base64.b64decode(content_b64 or "", validate=True)
+    except ValueError:
+        raise AuditError("Файл повреждён") from None
+    if not raw:
+        raise AuditError("Пустой файл")
+    if len(raw) > 30 * 1024 * 1024:
+        raise AuditError("Файл больше 30 МБ")
+    return raw
+
+
 def parse_statement(raw: bytes, own_id: str = "") -> list[dict]:
+    if raw[:2] == b"PK":  # выписка в Excel (.xlsx)
+        import kgd
+        buf = io.StringIO()
+        csv.writer(buf, delimiter=";").writerows(kgd.read_xlsx(raw))
+        return parse_csv(buf.getvalue())
     text = decode_bytes(raw)
     if "1CClientBankExchange" in text[:200]:
         return parse_1c(text, own_id)
@@ -393,6 +415,35 @@ CREATE TABLE IF NOT EXISTS watchlist (
     cp_id TEXT NOT NULL,
     note TEXT NOT NULL DEFAULT '',
     PRIMARY KEY (company_id, cp_id)
+);
+CREATE TABLE IF NOT EXISTS invoices (
+    id INTEGER PRIMARY KEY,
+    company_id INTEGER NOT NULL REFERENCES companies(id) ON DELETE CASCADE,
+    direction TEXT NOT NULL CHECK (direction IN ('in', 'out')),
+    reg_no TEXT NOT NULL DEFAULT '',
+    num TEXT NOT NULL DEFAULT '',
+    date TEXT NOT NULL,
+    turnover_date TEXT NOT NULL,
+    cp_id TEXT NOT NULL DEFAULT '',
+    counterparty TEXT NOT NULL DEFAULT '',
+    total REAL NOT NULL,
+    vat REAL NOT NULL DEFAULT 0,
+    status TEXT NOT NULL,
+    kind TEXT NOT NULL DEFAULT 'ordinary',
+    key TEXT NOT NULL,
+    UNIQUE (company_id, key)
+);
+CREATE TABLE IF NOT EXISTS ledger (
+    id INTEGER PRIMARY KEY,
+    company_id INTEGER NOT NULL REFERENCES companies(id) ON DELETE CASCADE,
+    date TEXT NOT NULL,
+    kbk TEXT NOT NULL DEFAULT '',
+    tax_name TEXT NOT NULL DEFAULT '',
+    kind TEXT NOT NULL,
+    amount REAL NOT NULL,
+    note TEXT NOT NULL DEFAULT '',
+    fingerprint TEXT NOT NULL,
+    UNIQUE (company_id, fingerprint)
 );
 CREATE TABLE IF NOT EXISTS ai_reports (
     id INTEGER PRIMARY KEY,
@@ -499,6 +550,20 @@ class Auditor:
                     (*vals, datetime.now().isoformat(timespec="seconds"))).lastrowid
         return self.company(cid)
 
+    def load_demo(self, year: int) -> dict:
+        """Демо-компания: выписка, ЭСФ, лицевой счёт, декларация, список."""
+        import kgd
+        comp = self.save_company({"name": "ТОО «Демо Казахстан»", "bin": make_id("05054000111"),
+                                  "entity_type": "too", "regime": "simplified"})
+        res = self.import_rows(comp["id"], demo_rows(year))
+        self.import_esf_items(comp["id"], kgd.demo_invoices(comp["bin"], year))
+        self.import_ledger_rows(comp["id"], kgd.demo_ledger(year))
+        self.save_declaration(comp["id"], year, {
+            "declared_income": 40_000_000, "declared_tax": 1_600_000,
+            "paid_tax": 1_600_000, "due_date": f"{year}-03-25"})
+        self.set_watchlist(comp["id"], make_id("08054000321") + " бездействующий (пример)")
+        return {"company": comp, **res}
+
     def delete_company(self, company_id) -> None:
         with self._lock, self.db:
             self.db.execute("DELETE FROM companies WHERE id = ?", (int(company_id),))
@@ -528,18 +593,103 @@ class Auditor:
         return {"added": added, "skipped": skipped}
 
     def import_file(self, company_id, content_b64: str) -> dict:
-        try:
-            raw = base64.b64decode(content_b64 or "", validate=True)
-        except ValueError:
-            raise AuditError("Файл повреждён") from None
-        if not raw:
-            raise AuditError("Пустой файл")
-        rows = parse_statement(raw, self.company(company_id)["bin"])
+        rows = parse_statement(_b64(content_b64), self.company(company_id)["bin"])
         if not rows:
             raise AuditError("В файле не найдено операций")
         res = self.import_rows(company_id, rows)
         res["found"] = len(rows)
         return res
+
+    # ------------------------------------------------------ ЭСФ и лицевой счёт
+    def import_esf(self, company_id, content_b64: str) -> dict:
+        """Журнал ЭСФ (XML/Excel/CSV). Повторная загрузка обновляет статусы."""
+        import kgd
+        items, foreign = kgd.parse_esf(_b64(content_b64), self.company(company_id)["bin"])
+        return self.import_esf_items(company_id, items, foreign)
+
+    def import_esf_items(self, company_id, items: list[dict], foreign: int = 0) -> dict:
+        self.company(company_id)
+        if not items:
+            raise AuditError("В файле нет ЭСФ этой компании" + (
+                f" (пропущено чужих: {foreign} — проверьте БИН компании)" if foreign else ""))
+        added = updated = 0
+        with self._lock, self.db:
+            for i in items:
+                key = i["reg_no"] or "|".join(str(i[k]) for k in (
+                    "num", "date", "seller_id", "buyer_id", "total"))
+                old = self.db.execute("SELECT status FROM invoices WHERE company_id=? AND key=?",
+                                      (int(company_id), key)).fetchone()
+                self.db.execute(
+                    "INSERT INTO invoices (company_id, direction, reg_no, num, date, turnover_date, "
+                    "cp_id, counterparty, total, vat, status, kind, key) "
+                    "VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?) ON CONFLICT (company_id, key) DO UPDATE "
+                    "SET status = excluded.status",
+                    (int(company_id), i["direction"], i["reg_no"][:40], i["num"][:40], i["date"],
+                     i["turnover_date"] or i["date"], i["cp_id"], i["counterparty"][:300],
+                     round(i["total"], 2), round(i["vat"], 2), i["status"], i["kind"], key))
+                if not old:
+                    added += 1
+                elif old[0] != i["status"]:
+                    updated += 1
+        return {"found": len(items), "added": added, "updated": updated,
+                "skipped": len(items) - added - updated, "foreign": foreign}
+
+    def invoices(self, company_id, year=None, limit: int = 5000) -> list[dict]:
+        sql, args = "SELECT * FROM invoices WHERE company_id = ?", [int(company_id)]
+        if year:
+            sql += " AND substr(turnover_date, 1, 4) = ?"
+            args.append(str(int(year)))
+        return [dict(r) for r in self.db.execute(sql + " ORDER BY date, id LIMIT ?",
+                                                 (*args, int(limit)))]
+
+    def import_ledger(self, company_id, content_b64: str) -> dict:
+        """Выписка из лицевого счёта КНП (Excel/CSV)."""
+        import kgd
+        return self.import_ledger_rows(company_id, kgd.parse_ledger(_b64(content_b64)))
+
+    def import_ledger_rows(self, company_id, rows: list[dict]) -> dict:
+        self.company(company_id)
+        if not rows:
+            raise AuditError("В файле не найдено операций лицевого счёта")
+        seen: dict[str, int] = defaultdict(int)
+        added = 0
+        with self._lock, self.db:
+            for r in rows:
+                base = "|".join(str(r[k]) for k in ("date", "kbk", "kind", "amount", "note"))
+                seen[base] += 1  # одинаковые строки в одном файле — разные операции
+                fp = hashlib.sha1(f"{base}|{seen[base]}".encode()).hexdigest()
+                added += self.db.execute(
+                    "INSERT OR IGNORE INTO ledger (company_id, date, kbk, tax_name, kind, amount, "
+                    "note, fingerprint) VALUES (?,?,?,?,?,?,?,?)",
+                    (int(company_id), r["date"], r["kbk"], r["tax_name"], r["kind"],
+                     round(r["amount"], 2), r["note"], fp)).rowcount
+        return {"found": len(rows), "added": added, "skipped": len(rows) - added}
+
+    def ledger(self, company_id, year=None) -> list[dict]:
+        sql, args = "SELECT * FROM ledger WHERE company_id = ?", [int(company_id)]
+        if year:
+            sql += " AND substr(date, 1, 4) = ?"
+            args.append(str(int(year)))
+        return [dict(r) for r in self.db.execute(sql + " ORDER BY date, id", args)]
+
+    def clear_source(self, company_id, source: str) -> None:
+        table = {"esf": "invoices", "ledger": "ledger"}.get(source)
+        if not table:
+            raise AuditError("Неизвестный источник")
+        with self._lock, self.db:
+            self.db.execute(f"DELETE FROM {table} WHERE company_id = ?", (int(company_id),))
+
+    def sources(self, company_id) -> dict:
+        cid = int(company_id)
+        one = lambda sql: self.db.execute(sql, (cid,)).fetchone()  # noqa: E731
+        return {
+            "bank": dict(one("SELECT COUNT(*) AS n, MIN(date) AS first, MAX(date) AS last "
+                             "FROM transactions WHERE company_id = ?")),
+            "esf": dict(one("SELECT COUNT(*) AS n, MIN(date) AS first, MAX(date) AS last "
+                            "FROM invoices WHERE company_id = ?")),
+            "ledger": dict(one("SELECT COUNT(*) AS n, MIN(date) AS first, MAX(date) AS last "
+                               "FROM ledger WHERE company_id = ?")),
+        }
 
     def transactions(self, company_id, year=None, q: str = "", category: str = "",
                      limit: int = 500) -> list[dict]:
@@ -652,6 +802,16 @@ class Auditor:
         summary = summarize(txs)
         tax = estimate_tax(comp, summary, decl, law, year, today or date.today())
         findings = run_rules(comp, txs, summary, tax, law, watch)
+        import kgd
+        recon, more = kgd.reconcile(comp, year, txs, self.invoices(company_id, year, 1_000_000),
+                                    self.ledger(company_id, year), decl, law, watch,
+                                    today or date.today())
+        findings = sort_findings(findings + more)
+        # Все названия и БИН — чтобы скрыть их перед отправкой в облачный ИИ.
+        parties = {(t["cp_id"] or t["counterparty"]): [t["counterparty"], t["cp_id"]]
+                   for t in txs if t["cp_id"] or t["counterparty"]}
+        for i in self.invoices(company_id, None, 1_000_000):
+            parties.setdefault(i["cp_id"] or i["counterparty"], [i["counterparty"], i["cp_id"]])
         return {
             "company": comp,
             "year": year,
@@ -660,6 +820,8 @@ class Auditor:
             "tax": tax,
             "declaration": decl,
             "findings": findings,
+            "reconcile": recon,
+            "parties": list(parties.values()),
             "risk": risk_level(findings),
         }
 
@@ -1025,9 +1187,12 @@ def run_rules(comp: dict, txs: list[dict], summary: dict, tax: dict, law: dict,
             "Проверьте категории вручную или нажмите «Разобрать с ИИ»: займы и "
             "возвраты, ошибочно отнесённые к выручке, завышают налог."))
 
+    return sort_findings(f)
+
+
+def sort_findings(f: list[dict]) -> list[dict]:
     order = {"high": 0, "medium": 1, "low": 2}
-    f.sort(key=lambda x: (order[x["severity"]], -x["amount"]))
-    return f
+    return sorted(f, key=lambda x: (order[x["severity"]], -x["amount"]))
 
 
 def risk_level(findings: list[dict]) -> dict:

@@ -255,5 +255,169 @@ class LLMTests(unittest.TestCase):
             ai.LLM({"llm_provider": "none"}).chat([{"role": "user", "content": "x"}])
 
 
+# ------------------------------------------------------------ ЭСФ и КНП
+import io as _io
+import zipfile as _zip
+
+import kgd
+
+
+def make_xlsx(rows) -> bytes:
+    """Минимальный .xlsx: строки — в общей таблице, числа — числами."""
+    strings, xml_rows = [], []
+    for r, row in enumerate(rows, 1):
+        cells = []
+        for c, v in enumerate(row):
+            ref = chr(65 + c) + str(r)
+            if isinstance(v, (int, float)):
+                cells.append(f'<c r="{ref}"><v>{v}</v></c>')
+            else:
+                strings.append(v)
+                cells.append(f'<c r="{ref}" t="s"><v>{len(strings) - 1}</v></c>')
+        xml_rows.append(f'<row r="{r}">{"".join(cells)}</row>')
+    ns = 'xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"'
+    buf = _io.BytesIO()
+    with _zip.ZipFile(buf, "w") as z:
+        z.writestr("xl/sharedStrings.xml", f'<sst {ns}>' + "".join(
+            f"<si><t>{x}</t></si>" for x in strings) + "</sst>")
+        z.writestr("xl/worksheets/sheet1.xml",
+                   f'<worksheet {ns}><sheetData>{"".join(xml_rows)}</sheetData></worksheet>')
+    return buf.getvalue()
+
+
+ESF_XML = f"""<?xml version="1.0" encoding="UTF-8"?>
+<invoiceInfoList>
+ <invoiceInfo>
+  <registrationNumber>ESF-1</registrationNumber>
+  <invoiceStatus>DELIVERED</invoiceStatus>
+  <invoice xmlns:v2="v2.esf">
+   <date>10.02.2026</date><num>7</num><turnoverDate>05.02.2026</turnoverDate>
+   <invoiceType>ORDINARY_INVOICE</invoiceType>
+   <sellers><seller><tin>{SUP}</tin><name>ТОО «Скрытый Поставщик»</name></seller></sellers>
+   <customers><customer><tin>{OWN}</tin><name>ТОО Наше</name></customer></customers>
+   <productSet><totalPriceWithTax>1160000</totalPriceWithTax><totalNdsAmount>160000</totalNdsAmount></productSet>
+  </invoice>
+ </invoiceInfo>
+ <invoiceInfo>
+  <registrationNumber>ESF-2</registrationNumber>
+  <invoiceStatus>REVOKED</invoiceStatus>
+  <invoiceBody>&lt;invoice&gt;&lt;date&gt;01.03.2026&lt;/date&gt;&lt;num&gt;8&lt;/num&gt;&lt;sellers&gt;&lt;seller&gt;&lt;tin&gt;{OWN}&lt;/tin&gt;&lt;/seller&gt;&lt;/sellers&gt;&lt;customers&gt;&lt;customer&gt;&lt;tin&gt;{PERSON}&lt;/tin&gt;&lt;name&gt;Покупатель&lt;/name&gt;&lt;/customer&gt;&lt;/customers&gt;&lt;productSet&gt;&lt;totalPriceWithoutTax&gt;500&lt;/totalPriceWithoutTax&gt;&lt;totalNdsAmount&gt;80&lt;/totalNdsAmount&gt;&lt;/productSet&gt;&lt;/invoice&gt;</invoiceBody>
+ </invoiceInfo>
+</invoiceInfoList>"""
+
+
+class EsfTests(unittest.TestCase):
+    def test_xml(self):
+        items, foreign = kgd.parse_esf(ESF_XML.encode(), OWN)
+        self.assertEqual(foreign, 0)
+        a, b = items
+        self.assertEqual((a["direction"], a["cp_id"], a["reg_no"]), ("in", SUP, "ESF-1"))
+        self.assertEqual((a["total"], a["vat"], a["turnover_date"]), (1160000, 160000, "2026-02-05"))
+        self.assertEqual((b["direction"], b["status"], b["total"]), ("out", "revoked", 580))
+
+    def test_xml_rejects_doctype(self):
+        with self.assertRaises(t.AuditError):
+            kgd.parse_esf(b'<?xml version="1.0"?><!DOCTYPE x [<!ENTITY a "b">]><x/>', OWN)
+
+    def test_xlsx_journal(self):
+        raw = make_xlsx([
+            ["Журнал ЭСФ за период"],
+            ["Регистрационный номер", "Дата выписки", "Дата совершения оборота",
+             "ИИН/БИН поставщика", "Наименование поставщика", "ИИН/БИН получателя",
+             "Наименование получателя", "Стоимость без НДС", "Сумма НДС",
+             "Стоимость с НДС", "Статус"],
+            ["R-1", 46063, "01.02.2026", OWN, "ТОО Наше", SUP, "ТОО Покупатель",
+             1000, 160, 1160, "Доставлен"],
+            ["R-2", "12.02.2026", "11.02.2026", SUP, "ТОО Поставщик", OWN, "ТОО Наше",
+             500, 80, 580, "Отозван"],
+            ["R-3", "12.02.2026", "11.02.2026", SUP, "ТОО Поставщик", PERSON, "Чужой",
+             1, 0, 1, ""],
+            ["Итого", "", "", "", "", "", "", "", "", 1741, ""],
+        ])
+        items, foreign = kgd.parse_esf(raw, OWN)
+        self.assertEqual(foreign, 1)
+        self.assertEqual([i["direction"] for i in items], ["out", "in"])
+        self.assertEqual(items[0]["date"], "2026-02-10")  # дата числом Excel
+        self.assertEqual(items[1]["status"], "revoked")
+        self.assertEqual(items[0]["vat"], 160)
+
+    def test_needs_company_bin(self):
+        with self.assertRaises(t.AuditError):
+            kgd.parse_esf(ESF_XML.encode(), "")
+
+    def test_bank_statement_xlsx(self):
+        raw = make_xlsx([["Дата", "Сумма", "Контрагент", "Назначение"],
+                         ["01.05.2026", -1000, "ТОО Б", "Комиссия банка"]])
+        rows = t.parse_statement(raw)
+        self.assertEqual((rows[0]["direction"], rows[0]["amount"]), ("out", 1000))
+
+
+class LedgerTests(unittest.TestCase):
+    def test_operations(self):
+        text = ("Выписка из лицевого счёта\n"
+                "КБК;Наименование;Дата операции;Вид операции;Сумма\n"
+                "101202;Налог;15.03.2026;Начисление по ФНО 910.00;1 000 000\n"
+                ";;25.03.2026;Уплата;600 000\n"
+                ";;25.03.2026;Уплата;600 000\n"
+                ";;30.04.2026;Начисление пени;5 000\n")
+        rows = kgd.parse_ledger(text.encode("cp1251"))
+        self.assertEqual([r["kind"] for r in rows], ["accrued", "paid", "paid", "penalty"])
+        self.assertTrue(all(r["kbk"] == "101202" for r in rows))
+        a = t.Auditor(":memory:")
+        c = a.save_company({"name": "X", "bin": OWN})
+        b64 = base64.b64encode(text.encode()).decode()
+        self.assertEqual(a.import_ledger(c["id"], b64)["added"], 4)  # две одинаковые уплаты
+        self.assertEqual(a.import_ledger(c["id"], b64)["added"], 0)
+
+    def test_columns(self):
+        raw = make_xlsx([["Дата", "КБК", "Начислено", "Уплачено", "Начислено пени"],
+                         ["20.01.2026", "103101", 95000, 0, 0],
+                         ["25.01.2026", "103101", 0, 95000, 120]])
+        rows = kgd.parse_ledger(raw)
+        self.assertEqual([(r["kind"], r["amount"]) for r in rows],
+                         [("accrued", 95000), ("paid", 95000), ("penalty", 120)])
+
+
+class ReconcileTests(unittest.TestCase):
+    def setUp(self):
+        self.a = t.Auditor(":memory:")
+        self.c = self.a.load_demo(2026)["company"]
+
+    def test_demo_findings(self):
+        r = self.a.analyze(self.c["id"], 2026, today=date(2026, 12, 8))
+        codes = {f["code"] for f in r["findings"]}
+        for code in ("ESF_REVOKED", "PAID_NO_ESF", "ESF_NOT_PAID", "SALES_NO_ESF",
+                     "ESF_WATCHLIST", "ESF_LATE", "LEDGER_DEBT", "LEDGER_PENALTY"):
+            self.assertIn(code, codes)
+        rc = r["reconcile"]
+        self.assertEqual(rc["ledger_debt"], 613_356)
+        self.assertEqual(rc["esf_inactive"], 1)
+        # физлицо по ГПХ ЭСФ не выписывает — его в «платежах без ЭСФ» нет
+        paid = next(f for f in r["findings"] if f["code"] == "PAID_NO_ESF")
+        self.assertNotIn("Ахметов", paid["details"])
+
+    def test_reimport_updates_status(self):
+        items = kgd.demo_invoices(self.c["bin"], 2026)
+        rev = next(i for i in items if i["status"] == "revoked")
+        rev["status"] = "active"
+        res = self.a.import_esf_items(self.c["id"], items)
+        self.assertEqual((res["added"], res["updated"]), (0, 1))
+        r = self.a.analyze(self.c["id"], 2026, today=date(2026, 12, 8))
+        self.assertNotIn("ESF_REVOKED", {f["code"] for f in r["findings"]})
+
+    def test_esf_over_declaration(self):
+        self.a.save_declaration(self.c["id"], 2026, {"declared_income": 1_000_000})
+        r = self.a.analyze(self.c["id"], 2026, today=date(2026, 12, 8))
+        self.assertIn("ESF_OVER_DECL", {f["code"] for f in r["findings"]})
+
+    def test_esf_names_masked_for_ai(self):
+        r = self.a.analyze(self.c["id"], 2026)
+        msgs = ai.report_messages(r, self.a.transactions(self.c["id"], 2026), ai.Masker(True))
+        sent = json.dumps(msgs, ensure_ascii=False)
+        for name in ("Тень Снаб", "Быстрый Сервис", "Сырьё Снаб", "Альфа Трейд"):
+            self.assertNotIn(name, sent)
+        self.assertIn("Лицевой счёт", sent)
+
+
 if __name__ == "__main__":
     unittest.main()

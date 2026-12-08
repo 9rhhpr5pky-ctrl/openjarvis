@@ -26,8 +26,8 @@ from urllib.parse import parse_qs, urlparse
 
 import llm as ai
 from report import render_report
-from taxaudit import (CATEGORIES, ENTITY_TYPES, REGIMES, AuditError, Auditor,
-                      demo_rows, findings_csv, make_id)
+from kgd import ESF_STATUSES, LEDGER_KINDS
+from taxaudit import CATEGORIES, ENTITY_TYPES, REGIMES, AuditError, Auditor, findings_csv
 
 STATIC_DIR = Path(__file__).parent / "static"
 APP_PASSWORD = os.environ.get("APP_PASSWORD", "admin")
@@ -163,7 +163,8 @@ class Handler(BaseHTTPRequestHandler):
                 "Set-Cookie": "ta_session=; Max-Age=0; Path=/"})
         if path == "/api/meta" and method == "GET":
             return self._json({"categories": CATEGORIES, "regimes": REGIMES,
-                               "entity_types": ENTITY_TYPES})
+                               "entity_types": ENTITY_TYPES, "esf_statuses": ESF_STATUSES,
+                               "ledger_kinds": LEDGER_KINDS})
 
         # --- настройки
         if path == "/api/settings":
@@ -189,15 +190,7 @@ class Handler(BaseHTTPRequestHandler):
                 return self._json({"ok": True})
         if path == "/api/demo" and method == "POST":
             year = int(self._body().get("year") or time.localtime().tm_year)
-            comp = A.save_company({"name": "ТОО «Демо Казахстан»",
-                                   "bin": make_id("05054000111"),
-                                   "entity_type": "too", "regime": "simplified"})
-            res = A.import_rows(comp["id"], demo_rows(year))
-            A.save_declaration(comp["id"], year, {
-                "declared_income": 40_000_000, "declared_tax": 1_600_000,
-                "paid_tax": 1_600_000, "due_date": f"{year}-03-25"})
-            A.set_watchlist(comp["id"], make_id("08054000321") + " бездействующий (пример)")
-            return self._json({"company": comp, **res})
+            return self._json(A.load_demo(year))
 
         cid = q.get("company_id")
         # --- выписки и операции
@@ -216,6 +209,22 @@ class Handler(BaseHTTPRequestHandler):
                 return self._json({"ok": True})
         if (m := re.fullmatch(r"/api/transactions/(\d+)", path)) and method == "POST":
             return self._json(A.set_category(m.group(1), self._body().get("category", "")))
+
+        # --- ЭСФ и лицевой счёт (выгрузки из ИС ЭСФ и КНП)
+        if path == "/api/sources" and method == "GET":
+            return self._json(A.sources(cid))
+        if m := re.fullmatch(r"/api/(esf|ledger)(/import)?", path):
+            src, imp = m.group(1), m.group(2)
+            if imp and method == "POST":
+                b = self._body()
+                fn = A.import_esf if src == "esf" else A.import_ledger
+                return self._json(fn(b.get("company_id"), b.get("content_b64", "")))
+            if not imp and method == "GET":
+                fn = A.invoices if src == "esf" else A.ledger
+                return self._json(fn(cid, q.get("year")))
+            if not imp and method == "DELETE":
+                A.clear_source(cid, src)
+                return self._json({"ok": True})
 
         # --- декларация, проблемные контрагенты
         if path == "/api/declaration":

@@ -13,9 +13,10 @@ from pathlib import Path
 
 HERE = Path(__file__).parent
 APP = HERE.parent
-PY_FILES = [APP / "taxaudit.py", APP / "llm.py", APP / "report.py", HERE / "webdemo.py"]
+PY_FILES = [APP / "taxaudit.py", APP / "kgd.py", APP / "llm.py", APP / "report.py",
+            HERE / "webdemo.py"]
 
-HEAD_EXTRA = """<meta name="claude:search" content="Интерактивное демо программы самопроверки налоговых рисков для ТОО и ИП Казахстана. Загружаете банковскую выписку или смотрите демо-компанию: программа находит риски (порог НДС, расхождение с декларацией, пеня, дробление платежей, выплаты физлицам) и показывает их списком. ИИ-аудитор пишет заключение и отвечает на вопросы. Похоже на панель налогового аудита.">
+HEAD_EXTRA = """<meta name="claude:search" content="Интерактивное демо программы самопроверки налоговых рисков для ТОО и ИП Казахстана. Загружаете банковскую выписку или смотрите демо-компанию: программа находит риски (порог НДС, расхождение с декларацией, пеня, дробление платежей, выплаты физлицам) и сверяет банк с ЭСФ и лицевым счётом кабинета налогоплательщика и показывает их списком. ИИ-аудитор пишет заключение и отвечает на вопросы. Похоже на панель налогового аудита.">
 <style>
   #pyLoading { position:fixed; inset:0; background:var(--bg); z-index:20; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:14px; padding:24px; text-align:center; }
   #pyLoading .spin { width:38px; height:38px; border:4px solid var(--line); border-top-color:var(--acc); border-radius:50%; animation:spin 1s linear infinite; }

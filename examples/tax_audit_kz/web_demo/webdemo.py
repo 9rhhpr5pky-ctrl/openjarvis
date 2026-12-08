@@ -14,26 +14,15 @@ from datetime import date
 
 import llm as ai
 import report
-from taxaudit import (CATEGORIES, ENTITY_TYPES, REGIMES, AuditError, Auditor,
-                      demo_rows, findings_csv, make_id)
+from kgd import ESF_STATUSES, LEDGER_KINDS
+from taxaudit import CATEGORIES, ENTITY_TYPES, REGIMES, AuditError, Auditor, findings_csv
 
 A = Auditor(":memory:")
 A.save_settings({"llm_provider": "anthropic", "anthropic_model": "встроенный в страницу"})
 _pending: dict[str, tuple] = {}
 
 
-def _load_demo(year: int) -> dict:
-    comp = A.save_company({"name": "ТОО «Демо Казахстан»", "bin": make_id("05054000111"),
-                           "entity_type": "too", "regime": "simplified"})
-    res = A.import_rows(comp["id"], demo_rows(year))
-    A.save_declaration(comp["id"], year, {
-        "declared_income": 40_000_000, "declared_tax": 1_600_000,
-        "paid_tax": 1_600_000, "due_date": f"{year}-03-25"})
-    A.set_watchlist(comp["id"], make_id("08054000321") + " бездействующий (пример)")
-    return {"company": comp, **res}
-
-
-_load_demo(date.today().year)
+A.load_demo(date.today().year)
 
 
 def handle(method: str, path: str, query_json: str, body_json: str) -> str:
@@ -55,7 +44,8 @@ def _route(method: str, path: str, q: dict, b: dict):
     if path == "/api/session":
         return {"authed": True, "default_password": False}
     if path == "/api/meta":
-        return {"categories": CATEGORIES, "regimes": REGIMES, "entity_types": ENTITY_TYPES}
+        return {"categories": CATEGORIES, "regimes": REGIMES, "entity_types": ENTITY_TYPES,
+                "esf_statuses": ESF_STATUSES, "ledger_kinds": LEDGER_KINDS}
     if path == "/api/settings":
         s = A.save_settings(b) if method == "POST" else A.settings()
         return {**s, "anthropic_key_set": True, "llm_key_set": False}
@@ -65,7 +55,7 @@ def _route(method: str, path: str, q: dict, b: dict):
         A.delete_company(m.group(1))
         return {"ok": True}
     if path == "/api/demo":
-        return _load_demo(int(b.get("year") or date.today().year))
+        return A.load_demo(int(b.get("year") or date.today().year))
     if path == "/api/import":
         return A.import_file(b.get("company_id"), b.get("content_b64", ""))
     if path == "/api/years":
@@ -78,6 +68,17 @@ def _route(method: str, path: str, q: dict, b: dict):
                               int(q.get("limit", 1000)))
     if m := re.fullmatch(r"/api/transactions/(\d+)", path):
         return A.set_category(m.group(1), b.get("category", ""))
+    if path == "/api/sources":
+        return A.sources(cid)
+    if m := re.fullmatch(r"/api/(esf|ledger)(/import)?", path):
+        src, imp = m.group(1), m.group(2)
+        if imp:
+            fn = A.import_esf if src == "esf" else A.import_ledger
+            return fn(b.get("company_id"), b.get("content_b64", ""))
+        if method == "DELETE":
+            A.clear_source(cid, src)
+            return {"ok": True}
+        return (A.invoices if src == "esf" else A.ledger)(cid, q.get("year"))
     if path == "/api/declaration":
         if method == "POST":
             return A.save_declaration(b.get("company_id"), b.get("year"), b)

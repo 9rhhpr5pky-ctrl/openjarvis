@@ -54,6 +54,18 @@ def _parts(a: dict, ai_report: dict | None) -> dict:
                        ("penalty", "Пеня (оценка)"), ("fine", "Штраф (оценка)")):
         if t.get(key):
             tax_rows.append((label, fmt_money(t[key])))
+    r = a.get("reconcile") or {}
+    if r.get("has_esf"):
+        tax_rows += [("ЭСФ выписано", f"{r['esf_out_count']} шт. · {fmt_money(r['esf_out_total'])}"),
+                     ("ЭСФ получено", f"{r['esf_in_count']} шт. · {fmt_money(r['esf_in_total'])}")]
+        if r.get("vat_payable") is not None:
+            tax_rows.append(("НДС к уплате по ЭСФ", fmt_money(r["vat_payable"])))
+    if r.get("has_ledger"):
+        tax_rows += [("Начислено по лицевому счёту", fmt_money(r["ledger_accrued"])),
+                     ("Уплачено по лицевому счёту", fmt_money(r["ledger_paid"])),
+                     ("Пени и штрафы по лицевому счёту",
+                      fmt_money(r["ledger_penalty"] + r["ledger_fine"])),
+                     ("Долг по лицевому счёту", fmt_money(r["ledger_debt"]))]
     tax_html = "".join(f"<tr><td>{k}</td><td class='num'>{v}</td></tr>" for k, v in tax_rows)
     ai_html = ""
     if ai_report:
