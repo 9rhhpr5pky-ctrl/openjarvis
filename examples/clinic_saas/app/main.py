@@ -11,7 +11,8 @@ from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 
 from .db import Database
-from .routes import api_admin, api_public, pages
+from . import assistant
+from .routes import api_admin, api_assistant, api_public, pages
 from .seed import seed_demo
 
 BASE = Path(__file__).resolve().parent
@@ -24,6 +25,9 @@ def fmt_price(value: int) -> str:
 def create_app(db_path: str | None = None, seed: bool = True) -> FastAPI:
     app = FastAPI(title="Clinic SaaS", docs_url="/api/docs", redoc_url=None)
     app.state.db = Database(db_path)
+    assistant.ensure_schema(app.state.db)
+    assistant.cleanup(app.state.db)
+    app.state.ai_client = assistant.make_client()  # None без ANTHROPIC_API_KEY → упрощённый режим
     if seed and os.environ.get("SEED_DEMO", "1") == "1":
         seed_demo(app.state.db)
     templates = Jinja2Templates(directory=BASE / "templates")
@@ -52,6 +56,7 @@ def create_app(db_path: str | None = None, seed: bool = True) -> FastAPI:
     app.mount("/media", StaticFiles(directory=media), name="media")  # только публичные фото врачей
     app.include_router(api_public.router)
     app.include_router(api_admin.router)
+    app.include_router(api_assistant.router)
     app.include_router(pages.router)
     return app
 

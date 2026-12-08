@@ -10,7 +10,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500;600&family=Montserrat:wght@400;500;600&display=swap&subset=cyrillic,cyrillic-ext" rel="stylesheet">
-  <link rel="stylesheet" href="/static/css/site.css?v=3">
+  <link rel="stylesheet" href="/static/css/site.css?v=5">
   <meta name="theme-color" content="#faf7f2">
 </head>
 <body class="page-{{ page }}">
@@ -53,5 +53,7 @@
   </footer>
   <script>window.I18N = {{ i18n_json | safe }}; window.LANG = "{{ lang }}";</script>
   {% block scripts %}{% endblock %}
+  {% if features.ai_assistant %}{% if page not in ('booking', 'login', 'cabinet') %}<script src="/static/js/common.js?v=1"></script>{% endif %}
+  <script src="/static/js/assistant.js?v=1"></script>{% endif %}
 </body>
 </html>
