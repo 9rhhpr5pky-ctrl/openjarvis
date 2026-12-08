@@ -1,0 +1,77 @@
+/* Форма фото-консультации: выбор фото, сжатие на телефоне, отправка. */
+(() => {
+  const MAX = 6, SIDE = 2000;
+  const form = document.getElementById("pc-form");
+  const box = document.getElementById("pc-photos"), add = document.getElementById("pc-add");
+  const input = document.getElementById("pc-file"), err = document.getElementById("pc-error");
+  const btn = document.getElementById("pc-submit");
+  const photos = [];  // {blob, url}
+
+  // Сжимаем на устройстве: быстрее загрузка по мобильному интернету.
+  async function shrink(file) {
+    try {
+      const bmp = await createImageBitmap(file, { imageOrientation: "from-image" });
+      const k = Math.min(1, SIDE / Math.max(bmp.width, bmp.height));
+      const c = document.createElement("canvas");
+      c.width = Math.round(bmp.width * k); c.height = Math.round(bmp.height * k);
+      c.getContext("2d").drawImage(bmp, 0, 0, c.width, c.height);
+      const blob = await new Promise(r => c.toBlob(r, "image/jpeg", 0.88));
+      return blob || file;
+    } catch (_) { return file; }  // не смогли — отправим как есть, сервер обработает
+  }
+
+  function render() {
+    box.querySelectorAll(".pc-thumb").forEach(el => el.remove());
+    photos.forEach((p, i) => {
+      const el = document.createElement("div");
+      el.className = "pc-thumb";
+      el.innerHTML = `<img alt=""><button type="button" aria-label="×">×</button>`;
+      el.querySelector("img").src = p.url;
+      el.querySelector("button").onclick = () => { URL.revokeObjectURL(p.url); photos.splice(i, 1); render(); };
+      box.insertBefore(el, add);
+    });
+    add.hidden = photos.length >= MAX;
+  }
+
+  input.onchange = async () => {
+    err.textContent = "";
+    const files = [...input.files].slice(0, MAX - photos.length);
+    input.value = "";
+    for (const f of files) {
+      const blob = await shrink(f);
+      photos.push({ blob, url: URL.createObjectURL(blob) });
+      render();
+    }
+  };
+
+  form.onsubmit = async e => {
+    e.preventDefault();
+    err.textContent = "";
+    if (!photos.length) { err.textContent = T.pc_need_photo; return; }
+    if (!form.consent.checked) { err.textContent = T.pc_need_consent; return; }
+    if (!form.reportValidity()) return;
+    const fd = new FormData();
+    fd.append("description", form.description.value);
+    fd.append("consent", "true");
+    fd.append("lang", LANG);
+    if (form.service_id.value) fd.append("service_id", form.service_id.value);
+    if (form.doctor_id.value) fd.append("doctor_id", form.doctor_id.value);
+    for (const k of ["name", "phone", "password"]) if (form[k]) fd.append(k, form[k].value);
+    photos.forEach((p, i) => fd.append("photos", p.blob, `photo-${i + 1}.jpg`));
+    btn.disabled = true; btn.textContent = T.pc_sending;
+    try {
+      await api("/api/consultations", { method: "POST", form: fd });
+      document.getElementById("pc-panel").innerHTML = `<div class="success"><div class="check-icon">✓</div>
+        <h2>${esc(T.pc_sent_title)}</h2><p class="muted">${esc(T.pc_sent)}</p>
+        <a class="btn btn-primary" href="/${LANG}/cabinet">${esc(T.to_cabinet)}</a></div>`;
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    } catch (ex) {
+      err.textContent = errorText(ex);
+      btn.disabled = false; btn.textContent = T.pc_send;
+    }
+  };
+
+  // Если пришли из «Услуг»: ?service=ID
+  const svc = new URLSearchParams(location.search).get("service");
+  if (svc) form.service_id.value = svc;
+})();

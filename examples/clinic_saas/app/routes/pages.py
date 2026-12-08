@@ -90,3 +90,16 @@ def cabinet_page(request: Request, lang: str):
     if not ctx["user"] or ctx["user"]["role"] != "client":
         return RedirectResponse(f"/{lang}/login", 302)
     return render(request, "cabinet.html", ctx)
+
+
+@router.get("/{lang}/consultation")
+def consultation_page(request: Request, lang: str):
+    ctx = _ctx(request, lang, "consultation")
+    if not ctx["features"]["photo_consult"]:
+        raise HTTPException(404)
+    if ctx["user"] and ctx["user"]["role"] != "client":
+        ctx["user"] = None  # сотрудник видит форму как гость
+    db = request.app.state.db
+    ctx.update(services=[service_public(x, lang) for x in list_services(db, ctx["tenant"])],
+               doctors=[doctor_public(d, lang) for d in list_doctors(db, ctx["tenant"])])
+    return render(request, "consultation.html", ctx)

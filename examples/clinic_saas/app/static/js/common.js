@@ -3,7 +3,8 @@ const T = window.I18N, LANG = window.LANG;
 
 async function api(path, opts = {}) {
   const init = { method: opts.method || "GET", headers: {}, credentials: "same-origin" };
-  if (opts.body !== undefined) {
+  if (opts.form) init.body = opts.form;
+  else if (opts.body !== undefined) {
     init.headers["Content-Type"] = "application/json";
     init.body = JSON.stringify(opts.body);
   }
@@ -42,5 +43,7 @@ function errorText(e) {
   if (e.code === "bad_login") return T.err_login;
   if (e.code === "exists") return T.err_exists;
   if (e.code === "bad_password") return T.err_password;
+  if (e.code === "no_photos") return T.pc_need_photo;
+  if (e.code === "consent") return T.pc_need_consent;
   return e.message || T.err_generic;
 }

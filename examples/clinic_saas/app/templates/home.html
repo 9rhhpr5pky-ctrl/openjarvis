@@ -58,6 +58,17 @@
   </div>
 </section>
 
+{% if features.photo_consult %}
+<section class="block pc-cta-block">
+  <div class="container pc-cta">
+    <div><div class="eyebrow">{{ t.pc_title }}</div><h2>{{ t.pc_home_title }}</h2>
+      <p class="muted">{{ t.pc_home_text }}</p>
+      <p class="small muted">🔒 {{ t.pc_privacy }}</p></div>
+    <div><a class="btn btn-primary" href="/{{ lang }}/consultation">{{ t.nav_photo }}</a></div>
+  </div>
+</section>
+{% endif %}
+
 <section class="block alt" id="services">
   <div class="container">
     <div class="section-head">

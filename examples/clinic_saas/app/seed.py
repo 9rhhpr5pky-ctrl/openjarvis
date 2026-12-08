@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import json
 import random
+import secrets
 from datetime import timedelta
 
 from .auth import hash_password
@@ -160,7 +161,50 @@ def seed_demo(db, slug: str = "marhatovna", plan: str = "pro") -> int:
                        "source, consent_at) VALUES (?,?,?,?,?,?,?,'admin',datetime('now'))",
                        tid, did, rnd.choice(sids), day, t, rnd.choice(names),
                        f"+7701{rnd.randint(1000000, 9999999)}")
+    seed_consultations(db, {"id": tid, "slug": slug}, doctor_ids, service_ids)
     return tid
+
+
+def _demo_image(seed: int) -> bytes:
+    """Абстрактная картинка-заглушка вместо фото пациента (реальных фото в демо нет)."""
+    import io
+    from PIL import Image, ImageDraw
+    w, h = 900, 1200
+    img = Image.new("RGB", (w, h))
+    d = ImageDraw.Draw(img)
+    a, b = [(236, 222, 205), (214, 190, 168)], [(226, 214, 200), (190, 165, 140)]
+    top, bottom = (a if seed % 2 else b)
+    for y in range(h):
+        k = y / h
+        d.line([(0, y), (w, y)], fill=tuple(int(top[i] + (bottom[i] - top[i]) * k) for i in range(3)))
+    d.ellipse([w * .22, h * .18, w * .78, h * .72], outline=(160, 130, 100), width=6)
+    d.text((w / 2 - 60, h * .82), f"DEMO {seed}", fill=(120, 95, 70))
+    out = io.BytesIO()
+    img.save(out, "JPEG", quality=85)
+    return out.getvalue()
+
+
+def seed_consultations(db, tenant: dict, doctor_ids: list[int], service_ids: list[int]) -> None:
+    from . import consult
+    consult.ensure_schema(db)
+    client = db.one("SELECT * FROM users WHERE tenant_id = ? AND login = '+77010000000'", tenant["id"])
+    surgeon = db.one("SELECT * FROM users WHERE tenant_id = ? AND login = 'kim'", tenant["id"])
+    c1 = consult.create(db, tenant, client=client, name=client["name"], phone=client["login"],
+                        description="Здравствуйте! Нависают верхние веки, взгляд стал уставшим. "
+                                    "Подойдёт ли мне блефаропластика и можно ли без общего наркоза?",
+                        service_id=service_ids[0], doctor_id=doctor_ids[2], lang="ru",
+                        photos=[_demo_image(1), _demo_image(2)])
+    consult.add_message(db, consult.get(db, tenant, c1), author="staff", user=surgeon,
+                        text="Здравствуйте, Айгерим! По фото видно избыток кожи верхнего века — обычно в таких "
+                             "случаях хорошо помогает блефаропластика верхних век, её часто делают под местной "
+                             "анестезией. Окончательно скажу после очного осмотра: приглашаю на консультацию, "
+                             "возьмите с собой результаты анализов, если есть.")
+    other = db.run("INSERT INTO users(tenant_id, role, login, name, password_hash) VALUES (?, 'client', ?, ?, ?)",
+                   tenant["id"], "+77020000000", "Мадина (демо)", hash_password(secrets.token_hex(8)))
+    consult.create(db, tenant, client=db.one("SELECT * FROM users WHERE id = ?", other), name="Мадина (демо)",
+                   phone="+77020000000", description="Хочу убрать второй подбородок. Какая операция подойдёт "
+                   "и сколько длится восстановление?", service_id=None, doctor_id=None, lang="ru",
+                   photos=[_demo_image(3)])
 
 
 if __name__ == "__main__":

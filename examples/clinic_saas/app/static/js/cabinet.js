@@ -30,4 +30,33 @@
   });
   document.getElementById("logout").onclick = async () => { await api("/api/auth/logout", { method: "POST" }); location.href = `/${LANG}/`; };
   load().catch(() => { box.innerHTML = `<p class="error">${esc(T.err_generic)}</p>`; });
+
+  // ---------- Фото-консультации ----------
+  const cbox = document.getElementById("consultations");
+  const stamp = s => { const d = new Date(s.replace(" ", "T") + "Z"); return `${d.getDate()} ${T.months[d.getMonth()]}, ${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`; };
+  async function loadConsult() {
+    let list;
+    try { list = await api(`/api/me/consultations?lang=${LANG}`); }
+    catch (e) { if (e.status === 403) return; cbox.innerHTML = `<p class="error">${esc(T.err_generic)}</p>`; return; }
+    if (!list.length) { cbox.innerHTML = `<p class="empty">${esc(T.pc_empty)}</p>`; return; }
+    cbox.innerHTML = list.map(c => `<div class="pc-item${c.unread ? " unread" : ""}" data-c="${c.id}">
+      <div class="pc-item-head"><span class="badge pc-${c.status}">${esc(T["pc_status_" + c.status])}</span>
+        ${c.unread ? `<span class="badge booked">${esc(T.pc_new_badge)}</span>` : ""}
+        <span class="muted small">${esc(stamp(c.created_at))}${c.service ? " · " + esc(c.service) : ""}</span></div>
+      <div class="pc-gallery">${c.photos.map(p => `<a href="/api/consult-photos/${p.id}" target="_blank" rel="noopener"><img loading="lazy" alt="" src="/api/consult-photos/${p.id}?thumb=1"></a>`).join("")}</div>
+      <div class="pc-thread">${c.messages.map(m => `<div class="pc-msg ${m.author}"><div class="who">${esc(m.author === "client" ? T.pc_you : (m.author_name || T.pc_clinic))} · ${esc(stamp(m.created_at))}</div>${esc(m.text).replace(/\n/g, "<br>")}</div>`).join("")}</div>
+      ${c.status !== "closed" ? `<form class="pc-reply" data-reply="${c.id}"><textarea rows="2" maxlength="3000" placeholder="${esc(T.pc_reply_ph)}" required></textarea>
+        <button class="btn btn-ghost btn-sm" type="submit">${esc(T.pc_reply_send)}</button></form>` : ""}
+      ${c.status === "answered" || c.status === "closed" ? `<a class="btn btn-primary btn-sm" href="/${LANG}/booking${c.service_id ? "?service=" + c.service_id : ""}">${esc(T.pc_book)}</a>` : ""}
+    </div>`).join("");
+    cbox.querySelectorAll("[data-reply]").forEach(f => f.onsubmit = async e => {
+      e.preventDefault();
+      const b = f.querySelector("button"); b.disabled = true;
+      try { await api(`/api/me/consultations/${f.dataset.reply}/messages`, { method: "POST", body: { text: f.querySelector("textarea").value } }); await loadConsult(); }
+      catch (ex) { alert(errorText(ex)); b.disabled = false; }
+    });
+    // Отметить ответы прочитанными (после показа).
+    list.filter(c => c.unread).forEach(c => api(`/api/me/consultations/${c.id}/read`, { method: "POST" }).catch(() => {}));
+  }
+  if (cbox) loadConsult();
 })();

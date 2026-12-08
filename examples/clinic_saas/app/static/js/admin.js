@@ -40,6 +40,14 @@
       f_site: "Сайт", f_booking: "Онлайн-запись", f_cabinet: "Кабинет клиента", f_admin_panel: "Панель клиники",
       f_photo_consult: "Фото-консультации", f_ai_assistant: "AI-ассистент", f_custom_domain: "Свой домен",
       f_analytics: "Аналитика", f_api_access: "API",
+      c_all: "Все", c_new: "Ждут ответа", c_answered: "Отвечено", c_closed: "Завершены",
+      c_empty: "Заявок нет", c_photos: "фото", c_reply_ph: "Ответ клиенту — он увидит его в личном кабинете",
+      c_send: "Ответить", c_send_close: "Ответить и завершить", c_close: "Завершить", c_reopen: "Вернуть в работу",
+      c_assign: "Хирург", c_any_doctor: "Не назначен (видят все хирурги)", c_delete: "Удалить заявку и фото",
+      c_delete_confirm: "Удалить заявку вместе со всеми фото? Это нельзя отменить.", c_log: "Журнал доступа",
+      log_view: "открыл(а)", log_reply: "ответил(а)", log_status: "сменил(а) статус", log_assign: "назначил(а) хирурга",
+      c_consent: "Согласие на обработку фото", c_client: "Клиент", c_secure: "Фото зашифрованы и доступны только сотрудникам клиники. Не пересылайте их в мессенджеры.",
+      st_consult: "фото-заявок ждут ответа", c_status_new: "Ждёт ответа", c_status_answered: "Отвечено", c_status_closed: "Завершена",
       saved: "Сохранено", error: "Ошибка", wd: ["Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Вс"],
       months: ["января", "февраля", "марта", "апреля", "мая", "июня", "июля", "августа", "сентября", "октября", "ноября", "декабря"],
       wd_full: ["понедельник", "вторник", "среда", "четверг", "пятница", "суббота", "воскресенье"],
@@ -84,6 +92,14 @@
       f_site: "Сайт", f_booking: "Онлайн жазылу", f_cabinet: "Клиент кабинеті", f_admin_panel: "Клиника панелі",
       f_photo_consult: "Фото-кеңестер", f_ai_assistant: "AI-көмекші", f_custom_domain: "Жеке домен",
       f_analytics: "Аналитика", f_api_access: "API",
+      c_all: "Барлығы", c_new: "Жауап күтуде", c_answered: "Жауап берілді", c_closed: "Аяқталған",
+      c_empty: "Өтінімдер жоқ", c_photos: "фото", c_reply_ph: "Клиентке жауап — ол жеке кабинетте көреді",
+      c_send: "Жауап беру", c_send_close: "Жауап беріп, аяқтау", c_close: "Аяқтау", c_reopen: "Жұмысқа қайтару",
+      c_assign: "Хирург", c_any_doctor: "Тағайындалмаған (барлық хирургтер көреді)", c_delete: "Өтінім мен фотоны жою",
+      c_delete_confirm: "Өтінімді барлық фотосымен жоясыз ба? Мұны қайтару мүмкін емес.", c_log: "Қолжетім журналы",
+      log_view: "ашты", log_reply: "жауап берді", log_status: "мәртебені өзгертті", log_assign: "хирургті тағайындады",
+      c_consent: "Фотоны өңдеуге келісім", c_client: "Клиент", c_secure: "Фотолар шифрланған және тек клиника қызметкерлеріне қолжетімді. Оларды мессенджерлерге жібермеңіз.",
+      st_consult: "фото-өтінім жауап күтуде", c_status_new: "Жауап күтуде", c_status_answered: "Жауап берілді", c_status_closed: "Аяқталды",
       saved: "Сақталды", error: "Қате", wd: ["Дс", "Сс", "Ср", "Бс", "Жм", "Сб", "Жс"],
       months: ["қаңтар", "ақпан", "наурыз", "сәуір", "мамыр", "маусым", "шілде", "тамыз", "қыркүйек", "қазан", "қараша", "желтоқсан"],
       wd_full: ["дүйсенбі", "сейсенбі", "сәрсенбі", "бейсенбі", "жұма", "сенбі", "жексенбі"],
@@ -169,7 +185,7 @@
     $("#me-name").textContent = S.me.user.name;
     $("#me-role").textContent = t("role_" + S.me.user.role);
     $("#nav").innerHTML = NAV.filter(([, , adm]) => !adm || isAdmin()).map(([k, ico]) =>
-      `<button data-v="${k}" class="${k === S.view ? "active" : ""}"><span class="ico">${ico}</span>${esc(t("nav_" + k))}</button>`).join("");
+      `<button data-v="${k}" class="${k === S.view ? "active" : ""}"><span class="ico">${ico}</span>${esc(t("nav_" + k))}${k === "consult" && S.me.stats && S.me.stats.consult_new ? `<span class="nav-count">${S.me.stats.consult_new}</span>` : ""}</button>`).join("");
     $$("#nav button").forEach(b => b.onclick = () => show(b.dataset.v));
   }
 
@@ -203,7 +219,8 @@
 
     let html = `<div class="stats"><div class="stat"><b>${st.today}</b><span>${esc(t("st_today"))}</span></div>
       <div class="stat"><b>${st.week}</b><span>${esc(t("st_week"))}</span></div>
-      <div class="stat"><b>${st.new_online}</b><span>${esc(t("st_new"))}</span></div></div>
+      <div class="stat"><b>${st.new_online}</b><span>${esc(t("st_new"))}</span></div>
+      ${S.me.clinic.features.includes("photo_consult") ? `<div class="stat click" data-goconsult><b>${st.consult_new}</b><span>${esc(t("st_consult"))}</span></div>` : ""}</div>
       <div class="toolbar">
         <button class="icon-btn" data-shift="-1" aria-label="prev">‹</button>
         <div class="date-label">${esc(human(S.date))}</div>
@@ -253,6 +270,7 @@
     const v = $("#view");
     $$("[data-shift]", v).forEach(b => b.onclick = () => { const d = parse(S.date); d.setDate(d.getDate() + Number(b.dataset.shift)); S.date = iso(d); show("schedule"); });
     $("[data-today]", v).onclick = () => { S.date = S.me.clinic.today; show("schedule"); };
+    const gc = $("[data-goconsult]", v); if (gc) gc.onclick = () => show("consult");
     $("[data-pick]", v).onchange = e => { if (e.target.value) { S.date = e.target.value; show("schedule"); } };
     const f = $("[data-filter]", v); if (f) f.onchange = () => { S.doctorFilter = f.value; show("schedule"); };
     const cb = $("[data-clinic]", v);
@@ -414,10 +432,74 @@
     $$("[data-a]", m.el).forEach(el => el.onclick = () => { m.close(); apptModal(h.appointments.find(a => a.id === Number(el.dataset.a))); });
   }
 
-  // ---------- Фото-консультации (шаг 4) ----------
+  // ---------- Фото-консультации ----------
+  const stamp = v => { const d = new Date(v.replace(" ", "T") + "Z"); return `${d.getDate()} ${t("months")[d.getMonth()]}, ${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`; };
+  const cBadge = st => `<span class="badge c-${st}">${esc(t("c_status_" + st))}</span>`;
+  const nl2br = s => esc(s).replace(/\n/g, "<br>");
+
   async function viewConsult() {
-    const on = S.me.clinic.features.includes("photo_consult");
-    $("#view").innerHTML = `<div class="card placeholder"><div class="big">◩</div><p>${esc(on ? t("consult_soon") : t("consult_plan"))}</p></div>`;
+    if (!S.me.clinic.features.includes("photo_consult")) {
+      $("#view").innerHTML = `<div class="card placeholder"><div class="big">◩</div><p>${esc(t("consult_plan"))}</p></div>`;
+      return;
+    }
+    if (!S.doctors.length) await loadRefs();
+    S.cFilter = S.cFilter ?? "new";
+    const rows = await api(`/api/admin/consultations?lang=${lang}&status=${S.cFilter}`);
+    $("#view").innerHTML = `<div class="toolbar">${["new", "answered", "closed", ""].map(f =>
+        `<button class="btn ${f === S.cFilter ? "" : "ghost"} sm" data-cf="${f}">${esc(t(f ? "c_" + f : "c_all"))}</button>`).join("")}</div>
+      ${rows.length ? `<div class="c-list">${rows.map(r => `<button class="c-card" data-c="${r.id}">
+        <div class="c-cover">${r.cover ? `<img loading="lazy" alt="" src="/api/consult-photos/${r.cover}?thumb=1">` : ""}<span>${r.photos} ${esc(t("c_photos"))}</span></div>
+        <div class="c-body"><div class="c-top"><b>${esc(r.name)}</b>${cBadge(r.status)}</div>
+          <div class="muted small">${esc(stamp(r.created_at))}${r.service ? " · " + esc(r.service) : ""}${r.doctor ? " · " + esc(r.doctor) : ""}</div>
+          <p>${esc(r.preview)}</p></div></button>`).join("")}</div>` : `<p class="muted">${esc(t("c_empty"))}</p>`}`;
+    $$("[data-cf]").forEach(b => b.onclick = () => { S.cFilter = b.dataset.cf; show("consult"); });
+    $$("[data-c]").forEach(b => b.onclick = () => consultModal(Number(b.dataset.c)).catch(e => toast(e.message, true)));
+  }
+
+  async function consultModal(id) {
+    const c = await api(`/api/admin/consultations/${id}?lang=${lang}`);
+    const docOpts = `<option value="">${esc(t("c_any_doctor"))}</option>` + S.doctors.filter(d => d.active).map(d =>
+      `<option value="${d.id}" ${d.id === c.doctor_id ? "selected" : ""}>${esc(docName(d))}</option>`).join("");
+    const body = `<div class="c-detail">
+      <div class="c-photos">${c.photos.map(p => `<a href="/api/consult-photos/${p.id}" target="_blank" rel="noopener"><img alt="" src="/api/consult-photos/${p.id}?thumb=1"></a>`).join("")}
+        <p class="muted small">🔒 ${esc(t("c_secure"))}</p></div>
+      <div>
+        <dl class="kv"><dt>${esc(t("c_client"))}</dt><dd><b>${esc(c.name)}</b><br><a href="tel:${esc(c.phone)}">${esc(fmtPhone(c.phone))}</a> ·
+          <a href="https://wa.me/${esc(c.phone.replace("+", ""))}" target="_blank" rel="noopener">WhatsApp</a></dd>
+          <dt>${esc(t("status"))}</dt><dd>${cBadge(c.status)}</dd>
+          ${c.service ? `<dt>${esc(t("service"))}</dt><dd>${esc(c.service)}</dd>` : ""}
+          <dt>${esc(t("c_assign"))}</dt><dd>${isAdmin() ? `<select class="input" data-assign>${docOpts}</select>` : esc(c.doctor || t("c_any_doctor"))}</dd>
+          <dt>${esc(t("c_consent"))}</dt><dd>${esc(stamp(c.consent_at))}</dd></dl>
+        <div class="c-thread">${c.messages.map(m => `<div class="c-msg ${m.author}"><div class="who">${esc(m.author_name)} · ${esc(stamp(m.created_at))}</div>${nl2br(m.text)}</div>`).join("")}</div>
+        <textarea class="input" rows="4" data-text placeholder="${esc(t("c_reply_ph"))}"></textarea>
+        <div class="row" style="margin-top:10px;gap:8px;flex-wrap:wrap">
+          <button class="btn sm" data-send>${esc(t("c_send"))}</button>
+          <button class="btn ghost sm" data-send-close>${esc(t("c_send_close"))}</button>
+          <button class="btn ghost sm" data-toggle>${esc(t(c.status === "closed" ? "c_reopen" : "c_close"))}</button>
+          ${isAdmin() ? `<button class="btn ghost sm danger" data-del style="margin-left:auto">${esc(t("c_delete"))}</button>` : ""}
+        </div>
+        <details class="c-log"><summary>${esc(t("c_log"))}</summary>${c.log.map(l => `<div class="small muted">${esc(stamp(l.at))} — ${esc(l.user_name)} ${esc(t("log_" + l.action))}</div>`).join("")}</details>
+      </div></div>`;
+    const m = modal(c.name, body, { wide: true });
+    const done = async () => { m.close(); S.me = await api("/api/admin/me"); show("consult"); };
+    const send = close => e => busy(e.target, async () => {
+      const text = $("[data-text]", m.el).value.trim();
+      if (!text) return;
+      await api(`/api/admin/consultations/${id}/reply`, { method: "POST", body: { text, close } });
+      toast(t("saved")); await done();
+    });
+    $("[data-send]", m.el).onclick = send(false);
+    $("[data-send-close]", m.el).onclick = send(true);
+    $("[data-toggle]", m.el).onclick = e => busy(e.target, async () => {
+      await api(`/api/admin/consultations/${id}/status`, { method: "POST", body: { status: c.status === "closed" ? "new" : "closed" } });
+      await done();
+    });
+    const as = $("[data-assign]", m.el);
+    if (as) as.onchange = () => api(`/api/admin/consultations/${id}/assign`, { method: "POST", body: { doctor_id: as.value ? Number(as.value) : null } })
+      .then(() => toast(t("saved"))).catch(e => toast(e.message, true));
+    const del = $("[data-del]", m.el);
+    if (del) del.onclick = e => { if (confirm(t("c_delete_confirm"))) busy(e.target, async () => {
+      await api(`/api/admin/consultations/${id}`, { method: "DELETE" }); await done(); }); };
   }
 
   // ---------- Услуги ----------

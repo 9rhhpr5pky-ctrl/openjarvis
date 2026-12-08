@@ -85,7 +85,10 @@ def me(request: Request):
                    "features": sorted(plan["features"]), "today": today.isoformat()},
         "stats": {"today": count("AND date = ?", today.isoformat()),
                   "week": count("AND date >= ? AND date < ?", today.isoformat(), (today + timedelta(days=7)).isoformat()),
-                  "new_online": count("AND source = 'online' AND created_at >= datetime('now', '-1 day')")},
+                  "new_online": count("AND source = 'online' AND created_at >= datetime('now', '-1 day')"),
+                  "consult_new": db.one("SELECT COUNT(*) AS n FROM consultations WHERE tenant_id = ? AND status = 'new'"
+                                        + (" AND (doctor_id IS NULL OR doctor_id = ?)" if u["role"] == "surgeon" else ""),
+                                        t["id"], *([u["doctor_id"]] if u["role"] == "surgeon" else []))["n"]},
     }
 
 

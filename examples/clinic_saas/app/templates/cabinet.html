@@ -12,9 +12,12 @@
     <div id="appointments"><p class="muted">{{ t.loading }}</p></div>
   </div>
   <div class="panel">
-    <h2>{{ t.my_consultations }}</h2>
-    <p class="muted">{{ t.consultations_soon }}</p>
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
+      <h2 style="margin:0">{{ t.my_consultations }}</h2>
+      {% if features.photo_consult %}<a class="btn btn-ghost btn-sm" href="/{{ lang }}/consultation">{{ t.pc_new }}</a>{% endif %}
+    </div>
+    <div id="consultations" style="margin-top:18px">{% if features.photo_consult %}<p class="muted">{{ t.loading }}</p>{% else %}<p class="muted">{{ t.consultations_soon }}</p>{% endif %}</div>
   </div>
 </div>
 {% endblock %}
-{% block scripts %}<script src="/static/js/common.js?v=1"></script><script src="/static/js/cabinet.js?v=1"></script>{% endblock %}
+{% block scripts %}<script src="/static/js/common.js?v=2"></script><script src="/static/js/cabinet.js?v=2"></script>{% endblock %}

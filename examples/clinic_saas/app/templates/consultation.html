@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% block title %}{{ t.pc_title }} — {{ brand }}{% endblock %}
+{% block content %}
+<div class="container page-head">
+  <div class="eyebrow">{{ brand }}</div>
+  <h1 style="font-size:clamp(34px,5vw,54px)">{{ t.pc_title }}</h1>
+  <p class="muted" style="max-width:720px">{{ t.pc_lead }}</p>
+</div>
+<div class="container booking pc">
+  <div class="panel" id="pc-panel">
+    <form class="form" id="pc-form" novalidate>
+      <div class="field"><label>{{ t.pc_photos }}</label>
+        <div class="pc-photos" id="pc-photos">
+          <label class="pc-add" id="pc-add"><input type="file" accept="image/*" multiple hidden id="pc-file">
+            <span class="plus">+</span><span>{{ t.pc_add_photo }}</span></label>
+        </div>
+        <p class="muted small" style="margin:8px 0 0">{{ t.pc_photo_hint }}</p>
+      </div>
+      <div class="field"><label for="pc-desc">{{ t.pc_desc }}</label>
+        <textarea id="pc-desc" name="description" rows="5" maxlength="3000" placeholder="{{ t.pc_desc_ph }}" required></textarea></div>
+      <div class="pc-row">
+        <div class="field"><label for="pc-svc">{{ t.pc_service }}</label>
+          <select id="pc-svc" name="service_id"><option value="">{{ t.pc_service_any }}</option>
+            {% for s_ in services %}<option value="{{ s_.id }}">{{ s_.name }}</option>{% endfor %}</select></div>
+        <div class="field"><label for="pc-doc">{{ t.pc_doctor }}</label>
+          <select id="pc-doc" name="doctor_id"><option value="">{{ t.pc_doctor_any }}</option>
+            {% for d in doctors %}<option value="{{ d.id }}">{{ d.name }}</option>{% endfor %}</select></div>
+      </div>
+      {% if not user %}
+      <div class="pc-account">
+        <p class="small" style="margin:0 0 12px"><b>{{ t.pc_account }}</b> · {{ t.pc_have_account }}
+          <a href="/{{ lang }}/login?next=consultation">{{ t.btn_login }}</a></p>
+        <div class="pc-row">
+          <div class="field"><label>{{ t.your_name }}</label><input name="name" autocomplete="name" minlength="2" required></div>
+          <div class="field"><label>{{ t.your_phone }}</label><input name="phone" type="tel" autocomplete="tel" placeholder="+7 7XX XXX XX XX" required></div>
+        </div>
+        <div class="field"><label>{{ t.password }}</label><input name="password" type="password" autocomplete="new-password" minlength="6" required placeholder="{{ t.password_hint }}"></div>
+      </div>
+      {% endif %}
+      <label class="check"><input type="checkbox" name="consent" id="pc-consent"> <span>{{ t.pc_consent }}</span></label>
+      <div class="error" id="pc-error"></div>
+      <div><button class="btn btn-primary" type="submit" id="pc-submit">{{ t.pc_send }}</button></div>
+      <p class="muted small" style="margin:0">{{ t.pc_not_medical }}</p>
+    </form>
+  </div>
+  <aside class="summary">
+    <h3>{{ t.pc_title }}</h3>
+    <ol class="pc-how"><li>{{ t.pc_how1 }}</li><li>{{ t.pc_how2 }}</li><li>{{ t.pc_how3 }}</li></ol>
+    <p class="note"><b style="color:#fff">🔒 {{ t.pc_privacy_title }}</b><br>{{ t.pc_privacy }}</p>
+  </aside>
+</div>
+{% endblock %}
+{% block scripts %}<script src="/static/js/common.js?v=2"></script><script src="/static/js/consult.js?v=1"></script>{% endblock %}
