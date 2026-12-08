@@ -245,7 +245,9 @@ def run_tool(db, tenant: dict, name: str, args: dict, session: dict) -> tuple[st
 def make_client():
     """Клиент Claude, если на сервере есть ключ; иначе None (упрощённый режим)."""
     if not (os.environ.get("ANTHROPIC_API_KEY") or os.environ.get("ANTHROPIC_AUTH_TOKEN")):
+        log.warning("ASSISTANT MODE: basic (ANTHROPIC_API_KEY is not set)")
         return None
+    log.warning("ASSISTANT MODE: ai (model %s)", MODEL)
     import anthropic
     return anthropic.Anthropic(max_retries=2, timeout=90.0)
 
@@ -381,10 +383,13 @@ def chat(db, tenant: dict, token: str | None, text: str, lang: str, client=None)
     before = len(s["booked_ids"])
     if client is not None:
         s["mode"] = "ai"
+        saved = list(s["messages"])
         try:
             reply = ai_reply(client, db, tenant, s, text)
-        except Exception:  # API недоступен: не оставляем клиента без ответа
-            log.exception("assistant: Claude API error")
+        except Exception as e:  # API недоступен: не оставляем клиента без ответа
+            # откатываем незавершённый ход, чтобы следующий запрос не сломался
+            s["messages"] = saved
+            log.error("ASSISTANT AI ERROR: %s: %s", type(e).__name__, str(e)[:500])
             reply = basic_reply(db, tenant, text, lang)
     else:
         reply = basic_reply(db, tenant, text, lang)
