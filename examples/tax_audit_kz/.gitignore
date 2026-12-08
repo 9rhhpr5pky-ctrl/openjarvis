@@ -1,0 +1,5 @@
+taxaudit.db
+taxaudit.db-*
+data/
+.env
+__pycache__/
