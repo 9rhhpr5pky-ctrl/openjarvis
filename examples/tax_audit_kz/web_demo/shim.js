@@ -31,7 +31,7 @@
   // ИИ страницы
   // Возможности страницы запрашиваем лениво, при первом использовании.
   const cap = name => (window.claude && window.claude.use ? window.claude.use(name) : Promise.resolve(null)).catch(() => null);
-  const TIERS = { report: "complex", ask: "default", classify: "quick", test: "quick" };
+  const TIERS = { report: "complex", notice: "complex", ask: "default", classify: "quick", test: "quick" };
 
   async function askClaude(kind, messages) {
     const sample = await cap("sample");

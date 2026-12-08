@@ -307,6 +307,54 @@ def ask_messages(analysis: dict, txs: list[dict], question: str,
     return msgs
 
 
+def notice_messages(analysis: dict, txs: list[dict], notice: dict | None,
+                    received: str, m: Masker) -> list[dict]:
+    """Черновик ответа на уведомление КГД: прогнозное или пришедшее (текст)."""
+    from notices import notice_brief
+    received = (received or "").strip()
+    if not notice and not received:
+        raise AuditError("Выберите уведомление или вставьте его текст")
+    c = analysis["company"]
+    if m.enabled and c["name"]:  # своё название тоже скрываем
+        m.real["[Компания]"] = c["name"]
+        for variant in _name_variants(c["name"]):
+            m.forward.setdefault(variant, "[Компания]")
+    brief = analysis_brief(analysis, m)
+    ids = set(notice["tx_ids"]) if notice else set()
+    related = [t for t in txs if t["id"] in ids][:80]
+    parts = [f"ДАННЫЕ КОМПАНИИ\n{brief}"]
+    if notice:
+        parts.append("ПРОГНОЗНОЕ УВЕДОМЛЕНИЕ (по данным самой компании)\n" + notice_brief(notice))
+    if received:
+        parts.append("ТЕКСТ ПОЛУЧЕННОГО УВЕДОМЛЕНИЯ\n" + received[:12000])
+    if related:
+        parts.append("ОПЕРАЦИИ ПО ЭТОМУ РИСКУ (id | дата | сумма | контрагент | КНП | назначение | "
+                     "категория):\n" + tx_lines(related, m))
+    parts.append(f"""ЗАДАЧА
+Подготовь ответ налогоплательщика в орган государственных доходов.
+1. «## Оценка» — 3–5 предложений: обосновано ли требование по нашим данным,
+   что лучше: устранить нарушение (дополнительная декларация, уплата) или
+   представить пояснение, и почему.
+2. «## Черновик ответа» — официальное письмо на русском языке: шапка (в УГД по
+   месту регистрации; от {c["name"] or "[Компания]"}, БИН [БИН]), ссылка на уведомление
+   (№ [номер] от [дата]), позиция по каждому пункту, ссылки на нормы Налогового
+   кодекса РК только если уверен в номере статьи (иначе — по смыслу, без номера),
+   перечень приложений, подпись руководителя. Места для данных, которых нет,
+   оставь в квадратных скобках.
+3. «## Документы к ответу» — список, что собрать и приложить.
+4. «## Сроки и риски» — что будет, если не ответить в срок; срок бери из текста
+   уведомления, если он есть.
+Не выдумывай факты, суммы и даты, которых нет в данных.""")
+    return [{"role": "user", "content": m.text("\n\n".join(parts))}]
+
+
+def notice_reply(llm: LLM, analysis: dict, txs: list[dict], notice: dict | None,
+                 received: str = "") -> str:
+    m = Masker(llm.mask)
+    msgs = notice_messages(analysis, txs, notice, received, m)
+    return m.unmask(llm.chat(msgs, effort="high", max_tokens=16000))
+
+
 def ask(llm: LLM, analysis: dict, txs: list[dict], question: str,
         history: list[dict] | None = None) -> str:
     m = Masker(llm.mask)

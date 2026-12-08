@@ -812,7 +812,7 @@ class Auditor:
                    for t in txs if t["cp_id"] or t["counterparty"]}
         for i in self.invoices(company_id, None, 1_000_000):
             parties.setdefault(i["cp_id"] or i["counterparty"], [i["counterparty"], i["cp_id"]])
-        return {
+        result = {
             "company": comp,
             "year": year,
             "law": law,
@@ -824,6 +824,9 @@ class Auditor:
             "parties": list(parties.values()),
             "risk": risk_level(findings),
         }
+        import notices
+        result["notices"] = notices.predict(result)
+        return result
 
 
 # ------------------------------------------------------------- агрегаты

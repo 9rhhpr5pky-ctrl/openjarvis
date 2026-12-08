@@ -90,6 +90,23 @@ REPORT_CSS = """
 """
 
 
+def _notices_html(a: dict) -> str:
+    n = a.get("notices")
+    if not n or not n["items"]:
+        return ""
+    e = html.escape
+    prob = {"high": "high", "medium": "medium", "low": ""}
+    rows = "".join(
+        f"<tr class='{prob[i['probability']]}'><td>{e(i['probability_label'])}</td>"
+        f"<td><b>{e(i['title'])}</b> · {e(i['kind_label'])}<br>Устранить: {e(i['fix'])}<br>"
+        f"Или объяснить: {e(i['explain'])}<br><i>Документы: {e(', '.join(i['documents']))}.</i>"
+        f"</td></tr>" for i in n["items"])
+    return (f"<h2>Прогноз уведомлений КГД</h2><p>Риск внеплановой проверки: "
+            f"<b>{e(n['audit_risk_label'])}</b>. {e(n['audit_note'])}</p>"
+            f"<table><tr><th>Вероятность</th><th>Уведомление или вопрос и что делать</th></tr>"
+            f"{rows}</table><p class='muted'>{e(n['deadline_note'])}</p>")
+
+
 def report_body(a: dict, ai_report: dict | None) -> str:
     """Содержимое отчёта без <html>/<head> — для вставки в страницу."""
     p = _parts(a, ai_report)
@@ -103,6 +120,7 @@ def report_body(a: dict, ai_report: dict | None) -> str:
 <p class="muted">{e(t['note'])}</p>
 <h2>Найденные риски</h2>
 <table><tr><th>Уровень</th><th>Риск и рекомендация</th><th>Сумма</th></tr>{p['rows']}</table>
+{_notices_html(a)}
 {p['ai_html']}
 <p class="muted" style="margin-top:32px">Отчёт построен по банковской выписке и введённым
 данным. Это самопроверка, а не аудиторское заключение. Параметры законодательства:

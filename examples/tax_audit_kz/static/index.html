@@ -38,6 +38,8 @@
   td.num, th.num { text-align:right; white-space:nowrap; font-variant-numeric:tabular-nums; }
   .in { color:var(--ok); } .out { color:var(--ink); } .bad { color:var(--high); font-weight:600; }
   .card h3 { font-size:14px; margin:16px 0 6px; }
+  .draft:not(:empty) { margin-top:10px; padding:10px 14px; background:var(--bg); border-radius:8px; }
+  .draft .copy { margin-top:6px; }
   .finding { border:1px solid var(--line); border-left:4px solid var(--low); border-radius:8px; padding:10px 14px; margin-bottom:10px; background:#fff; }
   .finding.high { border-left-color:var(--high); } .finding.medium { border-left-color:var(--med); }
   .finding .t { font-weight:600; } .finding .rec { color:var(--muted); margin-top:4px; }
@@ -77,6 +79,7 @@
 <nav id="tabs">
   <button data-tab="overview" class="on">Обзор рисков</button>
   <button data-tab="tx">Операции</button>
+  <button data-tab="notices">Уведомления КГД</button>
   <button data-tab="data">Данные</button>
   <button data-tab="ai">ИИ-аудитор</button>
   <button data-tab="company">Компания</button>
@@ -140,6 +143,8 @@
       <button class="primary" id="saveWatch" style="margin-top:8px">Сохранить список</button>
     </div>
   </section>
+
+  <section id="tab-notices" class="hidden"></section>
 
   <section id="tab-ai" class="hidden">
     <div class="card">
@@ -254,7 +259,7 @@ document.querySelectorAll("#tabs button").forEach(b => b.onclick = () => showTab
 function showTab(name) {
   document.querySelectorAll("#tabs button").forEach(b => b.classList.toggle("on", b.dataset.tab === name));
   document.querySelectorAll("main > section").forEach(s => s.classList.toggle("hidden", s.id !== "tab-" + name));
-  ({ overview: loadOverview, tx: loadTx, data: loadData, ai: loadAi, company: loadCompanyForm, settings: loadSettings }[name] || (() => {}))();
+  ({ overview: loadOverview, tx: loadTx, notices: loadNotices, data: loadData, ai: loadAi, company: loadCompanyForm, settings: loadSettings }[name] || (() => {}))();
 }
 const currentTab = () => document.querySelector("#tabs button.on").dataset.tab;
 
@@ -299,6 +304,8 @@ async function loadOverview() {
   if (t.estimated_tax != null) tiles.push([`Оценка налога (${t.rate}%)`, money(t.estimated_tax)]);
   if (t.income_gap) tiles.push(["Расхождение с декларацией", money(t.income_gap)]);
   if (t.penalty) tiles.push([`Пеня (${t.penalty_days} дн.)`, money(t.penalty)]);
+  const nn = (a.notices?.items || []).filter(n => n.kind !== "audit");
+  if (nn.length) tiles.push(["Вероятные уведомления КГД", `<a href="#" onclick="showTab('notices');return false">${nn.length}</a>`]);
   tiles.push(["Порог НДС", money(t.vat_threshold)]);
   const cats = Object.values(s.by_category).sort((x, y) => (y.in + y.out) - (x.in + x.out));
   el.innerHTML = `
@@ -333,6 +340,55 @@ function reconHtml(a) {
     ${r.ledger.map(l => `<tr><td>${esc(l.kbk)}</td><td>${esc(l.tax_name)}</td><td class="num">${money(l.accrued)}</td><td class="num">${money(l.paid)}</td><td class="num">${money(l.penalty)}</td><td class="num">${money(l.fine)}</td><td class="num ${l.debt > 1 ? "bad" : ""}">${money(l.debt)}</td></tr>`).join("")}</table>
     <p class="muted small">Уплачено налогов и взносов по банку: ${money(r.bank_tax_paid)}, по лицевому счёту: ${money(r.ledger_paid)}.</p>`;
   return html + `</div>`;
+}
+
+// ------------------------------------------------------------ уведомления КГД
+async function loadNotices() {
+  const el = $("#tab-notices");
+  if (needCompany(el)) return;
+  const a = state.analysis = await api("/api/analysis?" + q());
+  const N = a.notices, prob = { high: "high", medium: "medium", low: "low" };
+  const card = (n, i) => `<div class="finding ${prob[n.probability]}">
+    <div class="t"><span class="sev ${n.probability}">вероятность: ${n.probability_label}</span>${esc(n.title)} <span class="muted small">· ${esc(n.kind_label)}</span></div>
+    <div>${esc(n.why)}</div>
+    <ul class="small">${n.findings.map(f => `<li><b>${esc(f.title)}.</b> ${esc(f.details)}</li>`).join("")}</ul>
+    <div><b>Устранить:</b> ${esc(n.fix)}</div>
+    <div><b>Или объяснить:</b> ${esc(n.explain)}</div>
+    <div><b>Документы:</b> ${esc(n.documents.join(", "))}.</div>
+    <div class="rec">→ Если не отреагировать: ${esc(n.consequence)}</div>
+    <div class="row" style="margin-top:8px">${n.tx_ids.length ? `<button data-tx="${i}">Операции (${n.tx_ids.length})</button>` : ""}
+      ${n.kind !== "audit" ? `<button class="primary" data-draft="${i}">Черновик ответа (ИИ)</button>` : `<button data-draft="${i}">Как подготовиться (ИИ)</button>`}</div>
+    <div class="md draft" id="draft${i}"></div></div>`;
+  const notices = N.items.filter(n => n.kind !== "audit"), audit = N.items.filter(n => n.kind === "audit");
+  el.innerHTML = `
+    <div class="card"><h2>Как вас видит КГД за ${a.year} год</h2>
+      <p>Риск внеплановой проверки: <span class="risk ${N.audit_risk}">${esc(N.audit_risk_label)}</span></p>
+      <p>${esc(N.audit_note)}</p>
+      <p class="muted small">Прогноз по вашим данным (банк, ЭСФ, лицевой счёт, декларация), а не по данным КГД. ${esc(N.deadline_note)}</p></div>
+    <div class="card"><h2>Вероятные уведомления: ${notices.length}</h2>
+      ${notices.map(n => card(n, N.items.indexOf(n))).join("") || "<p>По вашим данным автоматические сверки не должны найти расхождений.</p>"}</div>
+    ${audit.length ? `<div class="card"><h2>Вопросы при проверке: ${audit.length}</h2><p class="muted small">Эти риски не видны автоматически, но их поднимут при выездной или тематической проверке.</p>${audit.map(n => card(n, N.items.indexOf(n))).join("")}</div>` : ""}
+    <div class="card"><h2>Пришло уведомление?</h2>
+      <p class="muted">Вставьте текст уведомления (из кабинета налогоплательщика или скан, распознанный в текст). ИИ сравнит его с вашими данными и подготовит черновик ответа. Названия известных контрагентов, вашей компании и все БИН/ИИН перед отправкой в облачный ИИ скрываются; другие имена и личные данные лучше удалить вручную.</p>
+      <textarea id="noticeText" rows="8" style="width:100%" placeholder="Уведомление об устранении нарушений, выявленных по результатам камерального контроля № … от …"></textarea>
+      <div class="row" style="margin-top:8px"><button class="primary" id="noticeTextBtn">Подготовить ответ (ИИ)</button></div>
+      <div class="md draft" id="draftText"></div></div>`;
+  el.querySelectorAll("button[data-tx]").forEach(b => b.onclick = () => { state.txFilter = new Set(N.items[+b.dataset.tx].tx_ids); showTab("tx"); });
+  const draft = async (btn, body, box) => {
+    btn.dataset.wait = "ИИ готовит ответ… (до нескольких минут)";
+    await busy(btn, async () => {
+      const r = await api("/api/ai/notice", { method: "POST", body: { company_id: state.company.id, year: state.year, ...body } });
+      box.innerHTML = md(r.answer) + `<button class="copy">Скопировать текст</button>`;
+      box.querySelector(".copy").onclick = () => copyText(r.answer);
+    });
+  };
+  el.querySelectorAll("button[data-draft]").forEach(b => b.onclick = () => draft(b, { notice_code: N.items[+b.dataset.draft].code }, $("#draft" + b.dataset.draft)));
+  $("#noticeTextBtn").onclick = e => draft(e.target, { text: $("#noticeText").value }, $("#draftText"));
+}
+async function copyText(text) {
+  try { await navigator.clipboard.writeText(text); toast("Скопировано"); }
+  catch { const t = document.createElement("textarea"); t.value = text; document.body.append(t); t.select();
+    const ok = document.execCommand("copy"); t.remove(); toast(ok ? "Скопировано" : "Не удалось скопировать: выделите текст вручную"); }
 }
 
 // ------------------------------------------------------------ операции

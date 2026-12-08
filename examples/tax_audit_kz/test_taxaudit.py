@@ -419,5 +419,47 @@ class ReconcileTests(unittest.TestCase):
         self.assertIn("Лицевой счёт", sent)
 
 
+class NoticeTests(unittest.TestCase):
+    def setUp(self):
+        self.a = t.Auditor(":memory:")
+        self.c = self.a.load_demo(2026)["company"]
+        self.r = self.a.analyze(self.c["id"], 2026, today=date(2026, 12, 8))
+
+    def test_predict_demo(self):
+        n = self.r["notices"]
+        codes = {i["code"]: i for i in n["items"]}
+        for code in ("N_VAT_REGISTRATION", "N_TURNOVER_GAP", "N_VAT_CREDIT", "N_DEBT"):
+            self.assertEqual(codes[code]["probability"], "high")
+        self.assertEqual(n["audit_risk"], "high")
+        self.assertTrue(codes["N_VAT_CREDIT"]["tx_ids"])
+        # уведомления — раньше вопросов при проверке
+        kinds = [i["kind"] for i in n["items"]]
+        self.assertEqual(kinds, sorted(kinds, key=lambda k: k == "audit"))
+
+    def test_clean_company(self):
+        c = self.a.save_company({"name": "Чистая", "bin": SUP})
+        self.a.import_rows(c["id"], [{"date": "2026-01-10", "amount": 100000.0, "direction": "in",
+                                      "counterparty": "ТОО А", "cp_id": OWN,
+                                      "purpose": "Оплата по договору № 1 от 01.01.2026"}])
+        n = self.a.analyze(c["id"], 2026)["notices"]
+        self.assertEqual((n["items"], n["audit_risk"]), ([], "low"))
+
+    def test_notice_prompt_masks_company_and_received_text(self):
+        notice = next(i for i in self.r["notices"]["items"] if i["code"] == "N_VAT_CREDIT")
+        m = ai.Masker(True)
+        received = (f"Уведомление № 77 от 01.12.2026. ТОО «Демо Казахстан», БИН {self.c['bin']}. "
+                    "По ЭСФ ТОО «Быстрый Сервис» НДС исключить из зачёта.")
+        msgs = ai.notice_messages(self.r, self.a.transactions(self.c["id"], 2026), notice,
+                                  received, m)
+        sent = msgs[0]["content"]
+        for leak in ("Демо Казахстан", "Быстрый Сервис", self.c["bin"]):
+            self.assertNotIn(leak, sent)
+        self.assertIn("Уведомление № 77", sent)
+        self.assertIn("ПРОГНОЗНОЕ УВЕДОМЛЕНИЕ", sent)
+        self.assertEqual(m.unmask("Ответ от [Компания]"), "Ответ от ТОО «Демо Казахстан»")
+        with self.assertRaises(t.AuditError):
+            ai.notice_messages(self.r, [], None, "  ", ai.Masker(True))
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -13,7 +13,7 @@ from pathlib import Path
 
 HERE = Path(__file__).parent
 APP = HERE.parent
-PY_FILES = [APP / "taxaudit.py", APP / "kgd.py", APP / "llm.py", APP / "report.py",
+PY_FILES = [APP / "taxaudit.py", APP / "kgd.py", APP / "notices.py", APP / "llm.py", APP / "report.py",
             HERE / "webdemo.py"]
 
 HEAD_EXTRA = """<meta name="claude:search" content="Интерактивное демо программы самопроверки налоговых рисков для ТОО и ИП Казахстана. Загружаете банковскую выписку или смотрите демо-компанию: программа находит риски (порог НДС, расхождение с декларацией, пеня, дробление платежей, выплаты физлицам) и сверяет банк с ЭСФ и лицевым счётом кабинета налогоплательщика и показывает их списком. ИИ-аудитор пишет заключение и отвечает на вопросы. Похоже на панель налогового аудита.">

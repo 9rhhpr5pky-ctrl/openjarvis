@@ -253,6 +253,12 @@ class Handler(BaseHTTPRequestHandler):
                 analysis = A.analyze(cid, year)
                 text = ai.report(model, analysis, A.transactions(cid, year, limit=1_000_000))
                 return self._json(A.save_ai_report(cid, year, model.label, text))
+            if path == "/api/ai/notice":
+                analysis = A.analyze(cid, year)
+                notice = _notice(analysis, b.get("notice_code"))
+                text = ai.notice_reply(model, analysis, A.transactions(cid, year, limit=1_000_000),
+                                       notice, b.get("text", ""))
+                return self._json({"answer": text})
             if path == "/api/ai/ask":
                 analysis = A.analyze(cid, year)
                 text = ai.ask(model, analysis, A.transactions(cid, year, limit=1_000_000),
@@ -290,6 +296,15 @@ class Handler(BaseHTTPRequestHandler):
                    if r["year"] == a["year"]]
         self._send(200, render_report(a, reports[0] if reports else None).encode(),
                    "text/html; charset=utf-8")
+
+
+def _notice(analysis: dict, code) -> dict | None:
+    if not code:
+        return None
+    for n in analysis["notices"]["items"]:
+        if n["code"] == code:
+            return n
+    raise AuditError("Это уведомление больше не прогнозируется — обновите страницу")
 
 
 def main() -> None:

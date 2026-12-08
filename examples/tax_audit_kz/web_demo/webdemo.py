@@ -130,6 +130,18 @@ def ai_prepare(kind: str, body_json: str) -> str:
                                    b.get("question", ""), b.get("history"), m)
             _pending[token] = (kind, m, cid, year)
             out = {"token": token, "batches": [_with_system(msgs)]}
+        elif kind == "notice":
+            a = A.analyze(cid, year)
+            notice = None
+            if b.get("notice_code"):
+                notice = next((n for n in a["notices"]["items"]
+                               if n["code"] == b["notice_code"]), None)
+                if not notice:
+                    raise AuditError("Это уведомление больше не прогнозируется — обновите страницу")
+            msgs = ai.notice_messages(a, A.transactions(cid, year, limit=1_000_000), notice,
+                                      b.get("text", ""), m)
+            _pending[token] = (kind, m, cid, year)
+            out = {"token": token, "batches": [_with_system(msgs)]}
         elif kind == "classify":
             todo = [t for t in A.transactions(cid, year, limit=1_000_000)
                     if t["category_source"] == "default"][:300]
@@ -154,7 +166,7 @@ def ai_finish(token: str, texts_json: str) -> str:
     if kind == "report":
         _, _, cid, year = item
         data = A.save_ai_report(cid, year, "Claude (демо)", m.unmask(texts[0]))
-    elif kind == "ask":
+    elif kind in ("ask", "notice"):
         data = {"answer": m.unmask(texts[0])}
     else:
         parts = item[2]
