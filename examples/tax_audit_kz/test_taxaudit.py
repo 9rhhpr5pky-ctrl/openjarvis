@@ -175,6 +175,15 @@ class MaskerTests(unittest.TestCase):
         self.assertNotIn("Сырьё", masked)
         self.assertNotIn(SUP, masked)
         self.assertEqual(m.unmask("Риск: Контрагент 1"), "Риск: ТОО «Сырьё Снаб»")
+        # короткое написание в вопросе пользователя тоже скрывается
+        self.assertEqual(m.text("Что с поставщиком сырьё снаб?"), "Что с поставщиком Контрагент 1?")
+
+    def test_unmask_many(self):
+        m = ai.Masker(True)
+        for i in range(12):
+            m.name(f"ТОО «Фирма {i}»", t.make_id(f"1001400{i:04d}"))
+        self.assertEqual(m.unmask("Контрагент 12 и Контрагент 1"),
+                         "ТОО «Фирма 11» и ТОО «Фирма 0»")
 
 
 class FakeLLM(BaseHTTPRequestHandler):

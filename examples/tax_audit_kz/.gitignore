@@ -3,3 +3,4 @@ taxaudit.db-*
 data/
 .env
 __pycache__/
+web_demo/dist/

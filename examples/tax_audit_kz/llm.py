@@ -48,8 +48,9 @@ class Masker:
 
     def __init__(self, enabled: bool):
         self.enabled = enabled
-        self.forward: dict[str, str] = {}
-        self.ids: dict[str, str] = {}
+        self.forward: dict[str, str] = {}   # вариант написания → псевдоним
+        self.ids: dict[str, str] = {}       # БИН/ИИН или название → псевдоним
+        self.real: dict[str, str] = {}      # псевдоним → настоящее название
 
     def name(self, name: str, cp_id: str = "") -> str:
         if not self.enabled:
@@ -59,27 +60,39 @@ class Masker:
             return "—"
         if key not in self.ids:
             self.ids[key] = f"Контрагент {len(self.ids) + 1}"
-            if name:
-                self.forward[name] = self.ids[key]
+            self.real[self.ids[key]] = name or key
+            for variant in _name_variants(name):
+                self.forward.setdefault(variant, self.ids[key])
         return self.ids[key]
 
     def text(self, s: str) -> str:
         if not self.enabled:
             return s
         for real, alias in sorted(self.forward.items(), key=lambda x: -len(x[0])):
-            s = s.replace(real, alias)
+            s = re.sub(re.escape(real), alias, s, flags=re.I)
         return re.sub(r"\b\d{12}\b", "[БИН/ИИН]", s)
 
     def unmask(self, s: str) -> str:
         if not self.enabled:
             return s
-        back = {}
-        for key, alias in self.ids.items():
-            real = next((n for n, a in self.forward.items() if a == alias), key)
-            back[alias] = real
-        for alias in sorted(back, key=len, reverse=True):
-            s = s.replace(alias, back[alias])
+        # «Контрагент 12» раньше «Контрагент 1», чтобы не задеть часть номера.
+        for alias in sorted(self.real, key=len, reverse=True):
+            s = re.sub(re.escape(alias) + r"(?!\d)", lambda _m, a=alias: self.real[a], s)
         return s
+
+
+_LEGAL_FORM = re.compile(r"^(тоо|ип|ао|пао|нао|оо|ксп|по|чп|llp|llc|ltd)\s+", re.I)
+
+
+def _name_variants(name: str) -> set[str]:
+    """Полное название и короткие формы: без ТОО/ИП и кавычек, текст в «»."""
+    name = (name or "").strip()
+    out = {name}
+    inner = re.findall(r"[«\"“](.+?)[»\"”]", name)
+    out.update(inner)
+    bare = _LEGAL_FORM.sub("", name).strip(" «»\"“”")
+    out.add(bare)
+    return {v for v in out if len(v) >= 4}
 
 
 # --------------------------------------------------------------- провайдеры
@@ -217,8 +230,10 @@ def tx_lines(txs: list[dict], m: Masker) -> str:
 
 
 # ------------------------------------------------------------------ задачи
-def report(llm: LLM, analysis: dict, txs: list[dict]) -> str:
-    m = Masker(llm.mask)
+# Каждая задача разделена на сборку запроса (*_messages) и разбор ответа,
+# чтобы веб-демо могло отправлять те же запросы своим способом.
+
+def report_messages(analysis: dict, txs: list[dict], m: Masker) -> list[dict]:
     flagged = {i for f in analysis["findings"] for i in f["tx_ids"]}
     sample = [t for t in txs if t["id"] in flagged][:80]
     prompt = f"""Подготовь заключение по самопроверке налоговых рисков.
@@ -242,16 +257,20 @@ def report(llm: LLM, analysis: dict, txs: list[dict]) -> str:
 авансовые отчёты, дополнительная декларация и т.п.), по приоритету.
 ## Чего не хватает для точного вывода
 Какие данные или документы стоит добавить."""
-    return m.unmask(llm.chat([{"role": "user", "content": prompt}], effort="high",
+    return [{"role": "user", "content": prompt}]
+
+
+def report(llm: LLM, analysis: dict, txs: list[dict]) -> str:
+    m = Masker(llm.mask)
+    return m.unmask(llm.chat(report_messages(analysis, txs, m), effort="high",
                              max_tokens=16000))
 
 
-def ask(llm: LLM, analysis: dict, txs: list[dict], question: str,
-        history: list[dict] | None = None) -> str:
+def ask_messages(analysis: dict, txs: list[dict], question: str,
+                 history: list[dict] | None, m: Masker) -> list[dict]:
     question = (question or "").strip()
     if not question:
         raise AuditError("Введите вопрос")
-    m = Masker(llm.mask)
     brief = analysis_brief(analysis, m)
     # Операции по упомянутым контрагентам или словам — чтобы модель видела детали.
     words = [w for w in re.findall(r"[\wА-Яа-яЁё]{4,}", question.lower())]
@@ -267,17 +286,19 @@ def ask(llm: LLM, analysis: dict, txs: list[dict], question: str,
         if h.get("role") in ("user", "assistant") and isinstance(h.get("content"), str):
             msgs.append({"role": h["role"], "content": m.text(h["content"])[:4000]})
     msgs.append({"role": "user", "content": m.text(question)[:4000]})
+    return msgs
+
+
+def ask(llm: LLM, analysis: dict, txs: list[dict], question: str,
+        history: list[dict] | None = None) -> str:
+    m = Masker(llm.mask)
+    msgs = ask_messages(analysis, txs, question, history, m)
     return m.unmask(llm.chat(msgs, effort="medium", max_tokens=8000))
 
 
-def classify(llm: LLM, txs: list[dict], batch: int = 60) -> dict[int, str]:
-    """Категории для операций, отнесённых к выручке/поставщикам по умолчанию."""
-    m = Masker(llm.mask)
+def classify_messages(part: list[dict], m: Masker) -> list[dict]:
     cats = ", ".join(f"{k} — {v}" for k, v in CATEGORIES.items())
-    result: dict[int, str] = {}
-    for i in range(0, len(txs), batch):
-        part = txs[i:i + batch]
-        prompt = f"""Определи категорию каждой банковской операции.
+    prompt = f"""Определи категорию каждой банковской операции.
 Категории: {cats}.
 «+» — поступление, «-» — списание. Поступление без признаков оплаты за товары
 и услуги от покупателя может быть займом, возвратом или «other».
@@ -286,15 +307,30 @@ def classify(llm: LLM, txs: list[dict], batch: int = 60) -> dict[int, str]:
 {tx_lines(part, m)}
 
 Ответь только JSON-массивом без пояснений: [{{"id": 123, "category": "revenue"}}, ...]"""
-        text = llm.chat([{"role": "user", "content": prompt}], effort="low", max_tokens=8000)
-        ids = {t["id"] for t in part}
-        for item in _json_array(text):
-            try:
-                tid, cat = int(item["id"]), str(item["category"])
-            except (KeyError, TypeError, ValueError):
-                continue
-            if tid in ids and cat in CATEGORIES:
-                result[tid] = cat
+    return [{"role": "user", "content": prompt}]
+
+
+def parse_classification(text: str, part: list[dict]) -> dict[int, str]:
+    ids = {t["id"] for t in part}
+    result: dict[int, str] = {}
+    for item in _json_array(text):
+        try:
+            tid, cat = int(item["id"]), str(item["category"])
+        except (KeyError, TypeError, ValueError):
+            continue
+        if tid in ids and cat in CATEGORIES:
+            result[tid] = cat
+    return result
+
+
+def classify(llm: LLM, txs: list[dict], batch: int = 60) -> dict[int, str]:
+    """Категории для операций, отнесённых к выручке/поставщикам по умолчанию."""
+    m = Masker(llm.mask)
+    result: dict[int, str] = {}
+    for i in range(0, len(txs), batch):
+        part = txs[i:i + batch]
+        text = llm.chat(classify_messages(part, m), effort="low", max_tokens=8000)
+        result.update(parse_classification(text, part))
     return result
 
 
