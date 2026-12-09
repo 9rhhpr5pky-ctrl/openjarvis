@@ -392,3 +392,41 @@ section.alt { background: var(--bg-alt); }
 @media (max-width: 600px) { .rc-today { padding: 16px; margin: 0 -8px 22px; } }
 .rc-flags .check input, .field .check input { width: auto; padding: 0; flex: none; }
 .rc-flags .check { font-size: 14px; }
+
+/* ---------- Медкарта и паспорт импланта ---------- */
+.mc { margin-bottom: 30px; }
+.mc h2 { margin-top: 0; }
+.mc-grid { display: grid; grid-template-columns: 1.4fr 1fr; gap: 26px; }
+.mc-card { background: var(--bg); border-radius: 16px; padding: 20px; }
+.mc-card h3 { margin: 0 0 6px; font-size: 20px; }
+.mc-form { margin-top: 12px; }
+.mc-implants { list-style: none; padding: 0; margin: 10px 0 14px; display: grid; gap: 10px; font-size: 14px; }
+.rt-card { background: #f6efe3; border-radius: 16px; padding: 20px; margin-bottom: 20px; }
+.rt-card h3 { margin: 0 0 6px; }
+.rt-scale { display: flex; gap: 6px; flex-wrap: wrap; margin: 12px 0; }
+.rt-scale input { position: absolute; opacity: 0; pointer-events: none; }
+.rt-scale span { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; border: 1px solid var(--line); background: #fff; cursor: pointer; font-weight: 600; }
+.rt-scale input:checked + span { background: var(--gold-dark); color: #fff; border-color: var(--gold-dark); }
+.rt-done { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; }
+.passport-wrap { padding: 50px 0 90px; }
+.passport { background: #fff; border-radius: var(--radius); box-shadow: var(--shadow); padding: 36px; }
+.passport-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; }
+.passport-head h1 { font-size: clamp(30px, 4vw, 44px); margin: 6px 0 0; }
+.passport-kv { display: grid; gap: 10px; margin: 24px 0; }
+.passport-kv dt { font-size: 10px; letter-spacing: .2em; text-transform: uppercase; color: var(--muted); }
+.passport-kv dd { margin: 2px 0 0; }
+.passport-table { width: 100%; border-collapse: collapse; font-size: 14px; margin-bottom: 18px; }
+.passport-table th, .passport-table td { text-align: left; padding: 10px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+.passport-table th { font-size: 11px; color: var(--muted); font-weight: 600; }
+@media (max-width: 960px) { .mc-grid { grid-template-columns: 1fr; } }
+@media (max-width: 600px) {
+  .passport { padding: 20px; }
+  .passport-table thead { display: none; }
+  .passport-table tr { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 12px; padding: 12px 0; border-bottom: 1px solid var(--line); }
+  .passport-table td { border: 0; padding: 0; }
+}
+@media print {
+  .header, .demo-bar, .footer, footer, .no-print, .chat-fab, .chat, .mobile-book { display: none !important; }
+  .passport { box-shadow: none; padding: 0; }
+  body { background: #fff; }
+}

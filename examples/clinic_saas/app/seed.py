@@ -237,7 +237,29 @@ def seed_recoveries(db, tenant: dict, doctor_ids: list[int], service_ids: list[i
             recovery.reply(db, cid, r1, kim, "Всё идёт по плану: жёлтые синяки — хороший знак. "
                                               "Продолжайте капли, ждём вас на снятие швов.")
 
+    # Прошлая операция Айгерим: маммопластика полгода назад — паспорт импланта и оценки результата.
+    from . import medcard
+    medcard.ensure_schema(db)
     seitkali = db.one("SELECT * FROM users WHERE tenant_id = ? AND login = 'seitkali'", tenant["id"])
+    past = (today - timedelta(days=185)).isoformat()
+    r0 = db.run("INSERT INTO recoveries(tenant_id, client_id, doctor_id, service_id, surgery_date, instructions, status, "
+                "created_by) VALUES (?,?,?,?,?,?, 'finished', ?)", tenant["id"], aigerim, doctor_ids[1], service_ids[8],
+                past, "Компрессионный бюстгальтер 6 недель.", seitkali["id"])
+    for days, ru, kk in recovery.DEFAULT_MILESTONES:
+        db.run("INSERT INTO recovery_milestones(recovery_id, title_ru, title_kk, due_date, done) VALUES (?,?,?,?,1)",
+               r0, ru, kk, (today - timedelta(days=185 - days)).isoformat())
+    for month, score, comment in ((1, 8, "Отёк ещё есть, но форма нравится"), (3, 10, "Очень довольна результатом!")):
+        db.run("INSERT INTO outcome_ratings(recovery_id, month, score, comment) VALUES (?,?,?,?)", r0, month, score, comment)
+    for side in ("left", "right"):
+        db.run("INSERT INTO implants(tenant_id, client_id, recovery_id, doctor_id, surgery_date, kind, manufacturer, model, "
+               "size, side, serial, created_by) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)", tenant["id"], aigerim, r0,
+               doctor_ids[1], past, "Грудной имплант", "DemoMed (демо)", "Round Smooth", "300 cc", side,
+               f"LOT-2026-0{'41' if side == 'left' else '42'}", seitkali["id"])
+    medcard.save_health(db, tenant, aigerim, {
+        "conditions": ["thyroid"], "smoking": "no", "anticoagulants": "no", "pregnancy": "no",
+        "medications": "Эутирокс 50 мкг утром", "allergies": "Пенициллин", "prev_surgeries": "Маммопластика (2026), наркоз перенесла хорошо",
+        "height": "165", "weight": "58"})
+
     r2 = recovery.create(db, tenant, client_id=madina, doctor_id=doctor_ids[1], service_id=service_ids[6],
                          surgery_date=(today - timedelta(days=3)).isoformat(), created_by=seitkali["id"],
                          instructions="Компрессионное бельё носить круглосуточно 4 недели. Пить 2 литра воды в день.")

@@ -62,6 +62,16 @@ CREATE TABLE IF NOT EXISTS recovery_photos (
     created_at    TEXT NOT NULL DEFAULT (datetime('now'))
 );
 
+CREATE TABLE IF NOT EXISTS outcome_ratings (
+    id            INTEGER PRIMARY KEY AUTOINCREMENT,
+    recovery_id   INTEGER NOT NULL REFERENCES recoveries(id) ON DELETE CASCADE,
+    month         INTEGER NOT NULL,                -- 1 | 3 | 6 месяцев после операции
+    score         INTEGER NOT NULL,                -- 1..10
+    comment       TEXT NOT NULL DEFAULT '',
+    created_at    TEXT NOT NULL DEFAULT (datetime('now')),
+    UNIQUE (recovery_id, month)
+);
+
 CREATE TABLE IF NOT EXISTS recovery_milestones (
     id            INTEGER PRIMARY KEY AUTOINCREMENT,
     recovery_id   INTEGER NOT NULL REFERENCES recoveries(id) ON DELETE CASCADE,
@@ -92,6 +102,9 @@ DEFAULT_MILESTONES = [
     (90, "Контрольный осмотр через 3 месяца", "3 айдан кейінгі бақылау тексеруі"),
     (180, "Итоговый осмотр и фото «после»", "Қорытынды тексеру және «кейін» фотосы"),
 ]
+
+# Когда просить оценить результат: месяц → дней после операции.
+RATING_MONTHS = {1: 30, 3: 90, 6: 180}
 
 MAX_PHOTOS_PER_CHECKIN = 3
 MAX_CHECKINS_PER_DAY = 3
@@ -195,10 +208,33 @@ def reply(db, checkin_id: int, recovery_id: int, user: dict, text: str) -> None:
            text[:3000], user["name"], checkin_id, recovery_id)
 
 
+def ratings(db, rid: int) -> list[dict]:
+    return db.all("SELECT month, score, comment, created_at FROM outcome_ratings WHERE recovery_id = ? ORDER BY month", rid)
+
+
+def rating_due(recovery: dict, done: list[dict], today_: date) -> int | None:
+    """Самый поздний наступивший срок оценки, который пациент ещё не заполнил."""
+    days = (today_ - date.fromisoformat(recovery["surgery_date"])).days
+    rated = {r["month"] for r in done}
+    due = [m for m, d in RATING_MONTHS.items() if days >= d and m not in rated]
+    return max(due) if due else None
+
+
+def rate(db, recovery: dict, tenant: dict, month: int, score: int, comment: str) -> None:
+    if month not in RATING_MONTHS or not 1 <= score <= 10:
+        raise RecoveryError("bad_value", "Неверная оценка")
+    if (today(tenant) - date.fromisoformat(recovery["surgery_date"])).days < RATING_MONTHS[month]:
+        raise RecoveryError("too_early", "Оценить можно позже")
+    db.run("INSERT INTO outcome_ratings(recovery_id, month, score, comment) VALUES (?,?,?,?) "
+           "ON CONFLICT(recovery_id, month) DO UPDATE SET score = excluded.score, comment = excluded.comment",
+           recovery["id"], month, score, comment.strip()[:2000])
+
+
 def remove(db, tenant: dict, rid: int) -> None:
     files = db.all("SELECT file FROM recovery_photos WHERE recovery_id = ?", rid)
     with db.tx():
-        for t in ("recovery_photos", "recovery_milestones", "recovery_checkins"):
+        db.run("UPDATE implants SET recovery_id = NULL WHERE recovery_id = ?", rid)
+        for t in ("recovery_photos", "recovery_milestones", "outcome_ratings", "recovery_checkins"):
             db.run(f"DELETE FROM {t} WHERE recovery_id = ?", rid)
         db.run("DELETE FROM recoveries WHERE id = ? AND tenant_id = ?", rid, tenant["id"])
     consult.delete_files(tenant, files)

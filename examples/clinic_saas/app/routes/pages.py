@@ -103,3 +103,16 @@ def consultation_page(request: Request, lang: str):
     ctx.update(services=[service_public(x, lang) for x in list_services(db, ctx["tenant"])],
                doctors=[doctor_public(d, lang) for d in list_doctors(db, ctx["tenant"])])
     return render(request, "consultation.html", ctx)
+
+
+@router.get("/{lang}/implants")
+def implants_page(request: Request, lang: str):
+    from .. import medcard
+    ctx = _ctx(request, lang, "implants")
+    if not ctx["user"] or ctx["user"]["role"] != "client":
+        return RedirectResponse(f"/{lang}/login", 302)
+    db = request.app.state.db
+    ctx["implants"] = [medcard.implant_out(r, lang) for r in medcard.implants_of(db, ctx["tenant"], ctx["user"]["id"])]
+    resp = render(request, "implants.html", ctx)
+    resp.headers["Cache-Control"] = "no-store"
+    return resp

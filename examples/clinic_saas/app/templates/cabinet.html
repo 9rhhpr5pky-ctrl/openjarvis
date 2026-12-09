@@ -6,6 +6,7 @@
   <div style="display:flex;gap:12px"><a class="btn btn-primary btn-sm" href="/{{ lang }}/booking">{{ t.btn_book }}</a><button class="btn btn-ghost btn-sm" id="logout">{{ t.logout }}</button></div>
 </div>
 {% if features.recovery %}<div class="container" id="recovery"></div>{% endif %}
+<div class="container"><section class="panel mc" id="medcard"><p class="muted">{{ t.loading }}</p></section></div>
 <div class="container cabinet-grid">
   <div class="panel">
     <h2>{{ t.my_appointments }}</h2>
@@ -21,4 +22,4 @@
   </div>
 </div>
 {% endblock %}
-{% block scripts %}<script src="/static/js/common.js?v=2"></script><script src="/static/js/cabinet.js?v=2"></script>{% if features.recovery %}<script src="/static/js/recovery.js?v=1"></script>{% endif %}{% endblock %}
+{% block scripts %}<script src="/static/js/common.js?v=2"></script><script src="/static/js/cabinet.js?v=2"></script>{% if features.recovery %}<script src="/static/js/recovery.js?v=2"></script>{% endif %}<script src="/static/js/medcard.js?v=1"></script>{% endblock %}

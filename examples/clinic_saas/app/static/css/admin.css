@@ -220,3 +220,5 @@ tr.r-alert td:first-child { box-shadow: inset 3px 0 0 var(--danger); }
 .r-ms { display: flex; gap: 8px; align-items: flex-start; cursor: pointer; }
 .r-ms.overdue b { color: var(--danger); }
 @media (max-width: 760px) { .r-cols { grid-template-columns: 1fr; } }
+.mc-box { background: #faf6f0; border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; margin-bottom: 16px; }
+.mc-box .section-title { margin: 0; }

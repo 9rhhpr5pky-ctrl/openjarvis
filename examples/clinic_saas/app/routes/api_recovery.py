@@ -67,6 +67,9 @@ def recovery_out(db, t: dict, r: dict, lang: str, staff: bool = False) -> dict:
                         "done": bool(m["done"]), "overdue": not m["done"] and m["due_date"] < today.isoformat()}
                        for m in recovery.milestones(db, r["id"])],
     }
+    done = recovery.ratings(db, r["id"])
+    out["ratings"] = done
+    out["rating_due"] = recovery.rating_due(r, done, today)
     if staff:
         out |= {"client_name": r["client_name"], "client_phone": r["client_phone"]}
     else:
@@ -124,6 +127,27 @@ async def my_checkin(
     except consult.ConsultError as e:
         _err(e)
     return res | {"clinic_phone": t["settings"].get("phone", "")}
+
+
+class RatingIn(BaseModel):
+    month: int
+    score: int = Field(ge=1, le=10)
+    comment: str = Field("", max_length=2000)
+
+
+@router.post("/me/recoveries/{rid}/rating")
+def my_rating(request: Request, rid: int, body: RatingIn):
+    t = _tenant(request)
+    u = require_user(request, t, {"client"})
+    db = request.app.state.db
+    r = recovery.get(db, t, rid)
+    if not r or r["client_id"] != u["id"]:
+        _not_found()
+    try:
+        recovery.rate(db, r, t, body.month, body.score, body.comment)
+    except consult.ConsultError as e:
+        _err(e)
+    return {"ok": True}
 
 
 @router.post("/me/recoveries/{rid}/read")

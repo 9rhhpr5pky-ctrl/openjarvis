@@ -59,6 +59,13 @@
       r_no_entries: "Отметок пока нет", r_finish: "Завершить сопровождение", r_reopen: "Вернуть в работу",
       r_delete: "Удалить с фото", r_delete_confirm: "Удалить сопровождение вместе с дневником и фото?",
       st_recovery: "тревожных отметок после операций",
+      mc_card: "Медкарта", mc_flags: "Обратить внимание", mc_no_form: "Анкета здоровья не заполнена — попросите пациента заполнить её в личном кабинете.",
+      mc_no_flags: "Особых отметок нет", mc_updated: "обновлена", nav_implants: "Импланты", im_search: "Производитель, модель, серия/LOT, пациент…",
+      im_hint: "Если производитель отзовёт партию — найдите её здесь и сразу увидите всех пациентов.", im_add: "Добавить имплант",
+      im_kind: "Изделие", im_kind_ph: "Грудной имплант", im_manufacturer: "Производитель", im_model: "Модель", im_size: "Размер",
+      im_side: "Сторона", im_side_none: "—", im_side_left: "слева", im_side_right: "справа", im_serial: "Серия / LOT",
+      im_notes: "Примечание", im_date: "Дата операции", im_empty: "Имплантов не найдено", im_delete_confirm: "Удалить запись об импланте?",
+      im_patient_phone: "Телефон пациента", rt_ratings: "Оценки результата", rt_month: "{m} мес.", rt_none: "Оценок пока нет",
       saved: "Сохранено", error: "Ошибка", wd: ["Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Вс"],
       months: ["января", "февраля", "марта", "апреля", "мая", "июня", "июля", "августа", "сентября", "октября", "ноября", "декабря"],
       wd_full: ["понедельник", "вторник", "среда", "четверг", "пятница", "суббота", "воскресенье"],
@@ -122,6 +129,13 @@
       r_no_entries: "Әзірге белгілер жоқ", r_finish: "Сүйемелдеуді аяқтау", r_reopen: "Жұмысқа қайтару",
       r_delete: "Фотосымен жою", r_delete_confirm: "Сүйемелдеуді күнделігі мен фотосымен жоясыз ба?",
       st_recovery: "отадан кейінгі алаңдатарлық белгі",
+      mc_card: "Медкарта", mc_flags: "Назар аудару", mc_no_form: "Денсаулық сауалнамасы толтырылмаған — пациенттен жеке кабинетте толтыруды сұраңыз.",
+      mc_no_flags: "Ерекше белгілер жоқ", mc_updated: "жаңартылды", nav_implants: "Импланттар", im_search: "Өндіруші, үлгі, серия/LOT, пациент…",
+      im_hint: "Өндіруші партияны кері қайтарса — осы жерден тауып, барлық пациенттерді бірден көресіз.", im_add: "Имплант қосу",
+      im_kind: "Бұйым", im_kind_ph: "Кеуде импланты", im_manufacturer: "Өндіруші", im_model: "Үлгісі", im_size: "Өлшемі",
+      im_side: "Жағы", im_side_none: "—", im_side_left: "сол жақ", im_side_right: "оң жақ", im_serial: "Сериясы / LOT",
+      im_notes: "Ескертпе", im_date: "Ота күні", im_empty: "Импланттар табылмады", im_delete_confirm: "Имплант жазбасын жоясыз ба?",
+      im_patient_phone: "Пациент телефоны", rt_ratings: "Нәтиже бағалары", rt_month: "{m} ай", rt_none: "Әзірге бағалар жоқ",
       saved: "Сақталды", error: "Қате", wd: ["Дс", "Сс", "Ср", "Бс", "Жм", "Сб", "Жс"],
       months: ["қаңтар", "ақпан", "наурыз", "сәуір", "мамыр", "маусым", "шілде", "тамыз", "қыркүйек", "қазан", "қараша", "желтоқсан"],
       wd_full: ["дүйсенбі", "сейсенбі", "сәрсенбі", "бейсенбі", "жұма", "сенбі", "жексенбі"],
@@ -190,7 +204,7 @@
   const svcName = s => (lang === "kk" && s.name_kk) || s.name_ru;
 
   const NAV = [
-    ["schedule", "◷", false], ["clients", "☺", false], ["consult", "◩", false], ["recovery", "♡", false],
+    ["schedule", "◷", false], ["clients", "☺", false], ["consult", "◩", false], ["recovery", "♡", false], ["implants", "◎", false],
     ["services", "₸", true], ["doctors", "✚", true], ["users", "⚿", true], ["settings", "⚙", true],
   ];
 
@@ -453,6 +467,7 @@
       h.appointments.map(a => `<div class="h" data-a="${a.id}" style="cursor:pointer"><div><b>${esc(short(a.date))}</b><br><span class="muted small">${a.time}</span></div>
         <div><div>${esc(a.service || "—")}</div><div class="muted small">${esc(a.doctor)}${a.staff_note ? " · ✎ " + esc(a.staff_note) : ""}</div></div>
         <div>${badge(a.status)}</div></div>`).join("") + `</div>`, { wide: true });
+    if (h.account) medcardInto(m.el.querySelector(".modal-body"), h.phone, "afterbegin");
     $$("[data-a]", m.el).forEach(el => el.onclick = () => { m.close(); apptModal(h.appointments.find(a => a.id === Number(el.dataset.a))); });
   }
 
@@ -505,6 +520,7 @@
         <details class="c-log"><summary>${esc(t("c_log"))}</summary>${c.log.map(l => `<div class="small muted">${esc(stamp(l.at))} — ${esc(l.user_name)} ${esc(t("log_" + l.action))}</div>`).join("")}</details>
       </div></div>`;
     const m = modal(c.name, body, { wide: true });
+    medcardInto($(".c-detail > div:last-child", m.el), c.phone, "afterbegin", true);
     const done = async () => { m.close(); S.me = await api("/api/admin/me"); show("consult"); };
     const send = close => e => busy(e.target, async () => {
       const text = $("[data-text]", m.el).value.trim();
@@ -612,11 +628,18 @@
           <span><b>${esc(short(m.due_date))}</b> — ${esc(m.title)}</span></label>`).join("")}</div>
         <form class="row" data-add-ms style="gap:6px;margin-top:8px"><input class="input" name="mtitle" placeholder="${esc(t("r_ms_ph"))}" required style="flex:1;min-width:140px">
           <input class="input" type="date" name="due" required style="width:auto"><button class="btn ghost sm" type="submit">${esc(t("add"))}</button></form>
+        <div class="section-title" style="margin-top:20px">${esc(t("rt_ratings"))}</div><div data-ratings></div>
+        <button class="btn ghost sm" data-add-implant style="margin-top:14px">+ ${esc(t("im_add"))}</button>
       </div></div>
       <div class="row" style="margin-top:20px;gap:8px">
         <button class="btn ghost sm" data-status>${esc(t(r.status === "active" ? "r_finish" : "r_reopen"))}</button>
         ${isAdmin() ? `<button class="btn ghost sm danger" data-del style="margin-left:auto">${esc(t("r_delete"))}</button>` : ""}</div>`;
     const m = modal(r.client_name, body, { wide: true });
+    medcardInto($(".modal-body", m.el), r.client_phone, "afterbegin", true);
+    $("[data-ratings]", m.el).innerHTML = r.ratings.length ? r.ratings.map(x =>
+      `<div class="small"><b>★ ${x.score}/10</b> · ${esc(t("rt_month").replace("{m}", x.month))}${x.comment ? " — " + esc(x.comment) : ""}</div>`).join("")
+      : `<p class="muted small">${esc(t("rt_none"))}</p>`;
+    $("[data-add-implant]", m.el).onclick = () => implantForm(r.client_phone, r.id, r.surgery_date, () => { m.close(); recoveryModal(id); });
     const reload = async () => { m.close(); S.me = await api("/api/admin/me"); await show("recovery"); recoveryModal(id); };
     $$("[data-reply]", m.el).forEach(f => f.onsubmit = e => {
       e.preventDefault();
@@ -646,6 +669,74 @@
     const del = $("[data-del]", m.el);
     if (del) del.onclick = e => { if (confirm(t("r_delete_confirm"))) busy(e.target, async () => {
       await api(`/api/admin/recoveries/${id}`, { method: "DELETE" }); m.close(); await show("recovery"); }); };
+  }
+
+  // ---------- Медкарта и импланты ----------
+  const sideText = s => s ? t("im_side_" + s) : "";
+
+  async function medcardInto(el, phone, where = "beforeend", compact = false) {
+    if (!el || !phone) return;
+    let mc;
+    try { mc = await api(`/api/admin/medcard?lang=${lang}&phone=${encodeURIComponent(phone)}`); } catch (_) { return; }
+    const h = mc.health;
+    const flags = h ? (h.flags.length ? h.flags.map(f => `<span class="badge cancelled">⚠ ${esc(f)}</span>`).join(" ")
+      : `<span class="badge booked">${esc(t("mc_no_flags"))}</span>`) : `<span class="muted small">${esc(t("mc_no_form"))}</span>`;
+    const rows = h && !compact ? `<dl class="kv" style="margin-top:10px">${h.rows.map(r => `<dt>${esc(r.label)}</dt><dd>${esc(r.value)}</dd>`).join("")}</dl>` : "";
+    const imp = mc.implants.length ? `<div class="small" style="margin-top:8px">◎ ${mc.implants.map(i =>
+      `${esc(i.kind)}${i.side ? " (" + esc(sideText(i.side)) + ")" : ""}: ${esc(i.manufacturer)} ${esc(i.model)} ${esc(i.size)} · <b>${esc(i.serial || "—")}</b>`).join("<br>◎ ")}</div>` : "";
+    el.insertAdjacentHTML(where, `<div class="mc-box"><div class="section-title">${esc(t("mc_card"))}${h ? ` <span class="muted small" style="text-transform:none;letter-spacing:0">· ${esc(t("mc_updated"))} ${esc(short(h.updated_at.slice(0, 10)))}</span>` : ""}</div>
+      <div class="row" style="gap:6px;margin-top:6px">${flags}</div>
+      ${compact && h ? `<details class="small" style="margin-top:6px"><summary>${esc(t("mc_card"))}</summary><dl class="kv" style="margin-top:8px">${h.rows.map(r => `<dt>${esc(r.label)}</dt><dd>${esc(r.value)}</dd>`).join("")}</dl></details>` : rows}
+      ${imp}</div>`);
+  }
+
+  function implantForm(phone, recoveryId, date, onDone) {
+    const m = modal(t("im_add"), `<form class="stack" data-f>
+      ${phone ? "" : `<label class="field"><span>${esc(t("im_patient_phone"))}</span><input name="phone" type="tel" required placeholder="+7 7XX XXX XX XX"></label>`}
+      <label class="field"><span>${esc(t("im_kind"))}</span><input name="kind" required placeholder="${esc(t("im_kind_ph"))}"></label>
+      <div class="grid2"><label class="field"><span>${esc(t("im_manufacturer"))}</span><input name="manufacturer" required></label>
+        <label class="field"><span>${esc(t("im_model"))}</span><input name="model"></label></div>
+      <div class="grid2"><label class="field"><span>${esc(t("im_size"))}</span><input name="size" placeholder="300 cc"></label>
+        <label class="field"><span>${esc(t("im_side"))}</span><select name="side">${["", "left", "right"].map(x => `<option value="${x}">${esc(x ? t("im_side_" + x) : t("im_side_none"))}</option>`).join("")}</select></label></div>
+      <div class="grid2"><label class="field"><span>${esc(t("im_serial"))}</span><input name="serial"></label>
+        <label class="field"><span>${esc(t("im_date"))}</span><input name="surgery_date" type="date" required value="${date || S.me.clinic.today}"></label></div>
+      <label class="field"><span>${esc(t("im_notes"))}</span><input name="notes"></label>
+      <div class="error" data-err></div><button class="btn" type="submit">${esc(t("save"))}</button></form>`);
+    $("[data-f]", m.el).onsubmit = e => {
+      e.preventDefault();
+      const f = e.target;
+      busy(f.querySelector("[type=submit]"), async () => {
+        try {
+          await api("/api/admin/implants", { method: "POST", body: { phone: phone || f.phone.value, recovery_id: recoveryId || null,
+            surgery_date: f.surgery_date.value, kind: f.kind.value, manufacturer: f.manufacturer.value, model: f.model.value,
+            size: f.size.value, side: f.side.value, serial: f.serial.value, notes: f.notes.value } });
+          toast(t("saved")); m.close(); onDone && onDone();
+        } catch (ex) { $("[data-err]", m.el).textContent = ex.message; }
+      });
+    };
+  }
+
+  async function viewImplants() {
+    $("#view").innerHTML = `<div class="toolbar"><input class="input" style="max-width:420px" placeholder="${esc(t("im_search"))}" data-q>
+      <button class="btn sm" data-add style="margin-left:auto">+ ${esc(t("im_add"))}</button></div>
+      <p class="muted small" style="margin-top:0">${esc(t("im_hint"))}</p><div data-list></div>`;
+    let timer;
+    const load = async () => {
+      const rows = await api(`/api/admin/implants?lang=${lang}&q=${encodeURIComponent($("[data-q]").value)}`);
+      $("[data-list]").innerHTML = rows.length ? `<table class="table responsive"><thead><tr><th>${esc(t("r_patient"))}</th><th>${esc(t("im_kind"))}</th>
+        <th>${esc(t("im_manufacturer"))}</th><th>${esc(t("im_serial"))}</th><th>${esc(t("im_date"))}</th><th></th></tr></thead><tbody>` +
+        rows.map(r => `<tr><td><b>${esc(r.client_name)}</b><br><a class="small" href="tel:${esc(r.client_phone)}">${esc(fmtPhone(r.client_phone))}</a></td>
+          <td>${esc(r.kind)}${r.side ? ` <span class="muted small">(${esc(sideText(r.side))})</span>` : ""}</td>
+          <td>${esc(r.manufacturer)} ${esc(r.model)}<br><span class="muted small">${esc(r.size)}</span></td>
+          <td><b>${esc(r.serial || "—")}</b></td><td>${esc(short(r.surgery_date))}<br><span class="muted small">${esc(r.doctor)}</span></td>
+          <td>${isAdmin() ? `<button class="icon-btn" data-del="${r.id}" aria-label="delete">×</button>` : ""}</td></tr>`).join("") + `</tbody></table>`
+        : `<p class="muted">${esc(t("im_empty"))}</p>`;
+      $$("[data-del]").forEach(b => b.onclick = () => confirm(t("im_delete_confirm")) &&
+        api(`/api/admin/implants/${b.dataset.del}`, { method: "DELETE" }).then(load).catch(e => toast(e.message, true)));
+    };
+    $("[data-q]").oninput = () => { clearTimeout(timer); timer = setTimeout(() => load().catch(e => toast(e.message, true)), 250); };
+    $("[data-add]").onclick = () => implantForm(null, null, null, load);
+    await load();
   }
 
   // ---------- Услуги ----------
@@ -819,7 +910,7 @@
     };
   }
 
-  const VIEWS = { schedule: viewSchedule, clients: viewClients, consult: viewConsult, recovery: viewRecovery, services: viewServices,
+  const VIEWS = { schedule: viewSchedule, clients: viewClients, consult: viewConsult, recovery: viewRecovery, implants: viewImplants, services: viewServices,
                   doctors: viewDoctors, users: viewUsers, settings: viewSettings };
 
   // ---------- Вход ----------

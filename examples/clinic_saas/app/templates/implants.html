@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block title %}{{ t.mc_implants }} — {{ brand }}{% endblock %}
+{% block content %}
+<div class="container passport-wrap">
+  <div class="passport">
+    <div class="passport-head">
+      <div><div class="eyebrow">{{ brand }}</div><h1>{{ t.mc_implants }}</h1></div>
+      <button class="btn btn-ghost btn-sm no-print" onclick="window.print()">{{ t.mc_print }}</button>
+    </div>
+    <dl class="passport-kv">
+      <div><dt>{{ t.mc_patient }}</dt><dd>{{ user.name }} · {{ user.login }}</dd></div>
+      <div><dt>{{ t.mc_clinic }}</dt><dd>{{ brand }} · {{ s.address }} · {{ s.phone }}</dd></div>
+    </dl>
+    {% if implants %}
+    <table class="passport-table">
+      <thead><tr><th>{{ t.mc_date }}</th><th>{{ t.mc_kind }}</th><th>{{ t.mc_manufacturer }} / {{ t.mc_model }}</th><th>{{ t.mc_size }}</th><th>{{ t.mc_serial }}</th><th>{{ t.mc_surgeon }}</th></tr></thead>
+      <tbody>{% for i in implants %}
+        <tr><td>{{ i.surgery_date.split('-') | reverse | join('.') }}</td><td>{{ i.kind }}{% if i.side %} ({{ t['mc_side_' ~ i.side] }}){% endif %}</td>
+          <td>{{ i.manufacturer }}{% if i.model %} · {{ i.model }}{% endif %}</td><td>{{ i.size }}</td><td><b>{{ i.serial or '—' }}</b></td><td>{{ i.doctor }}</td></tr>
+      {% endfor %}</tbody>
+    </table>
+    {% else %}<p class="muted">{{ t.mc_no_implants }}</p>{% endif %}
+    <p class="muted small">{{ t.mc_passport_note }}</p>
+  </div>
+</div>
+{% endblock %}

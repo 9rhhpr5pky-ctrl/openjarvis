@@ -39,6 +39,13 @@
         <h2>${esc(active ? dayText : T.rc_finished)}</h2>
         <div class="muted small">${esc(r.service || "")}${r.doctor ? " · " + esc(r.doctor) : ""} · ${esc(fmtDay(r.surgery_date))}</div></div>
         ${r.clinic_phone ? `<a class="btn btn-ghost btn-sm" href="${telHref(r.clinic_phone)}">${esc(r.clinic_phone)}</a>` : ""}</div>
+      ${r.rating_due ? `<form class="rt-card" data-rate="${r.rating_due}"><h3>${esc(T.rt_title)}</h3>
+        <p class="small" style="margin:0">${esc(T.rt_text.replace("{m}", r.rating_due))}</p>
+        <div class="rt-scale">${[1,2,3,4,5,6,7,8,9,10].map(n => `<label><input type="radio" name="score" value="${n}" required><span>${n}</span></label>`).join("")}</div>
+        <div class="field"><textarea name="comment" rows="2" maxlength="2000" placeholder="${esc(T.rt_comment)}"></textarea></div>
+        <button class="btn btn-primary btn-sm" type="submit" style="margin-top:10px">${esc(T.rt_send)}</button></form>` : ""}
+      ${r.ratings.length ? `<div class="rt-done">${r.ratings.map(x => `<span class="rc-pill ${x.score >= 8 ? "lo" : x.score >= 5 ? "mid" : "hi"}">★ ${x.score}/10 · ${esc(T.rt_month.replace("{m}", x.month))}</span>`).join("")}</div>` : ""}
+      ${active ? "" : `<details><summary class="btn-link">${esc(T.rc_show_diary)}</summary>`}
       <div class="rc-grid">
         <div>
           ${active ? `<div class="rc-today" data-today>${r.today_count
@@ -64,11 +71,21 @@
             ${m.done ? `<span class="muted small"> · ${esc(T.rc_done)}</span>` : m.overdue ? `<span class="small rc-od"> · ${esc(T.rc_overdue)}</span>` : ""}</div></li>`).join("")}</ol>
           <a class="btn btn-primary btn-sm" href="/${LANG}/booking">${esc(T.btn_book)}</a>
         </aside>
-      </div></section>`;
+      </div>${active ? "" : "</details>"}</section>`;
   }
 
   function bind(r) {
     const sec = root.querySelector(`[data-r="${r.id}"]`);
+    const rf = sec.querySelector("[data-rate]");
+    if (rf) rf.onsubmit = async e => {
+      e.preventDefault();
+      const btn = rf.querySelector("[type=submit]"); btn.disabled = true;
+      try {
+        await api(`/api/me/recoveries/${r.id}/rating`, { method: "POST", body: {
+          month: Number(rf.dataset.rate), score: Number(rf.querySelector("[name=score]:checked").value), comment: rf.comment.value } });
+        rf.outerHTML = `<p class="rc-ok">✓ ${esc(T.rt_thanks)}</p>`;
+      } catch (ex) { alert(errorText(ex)); btn.disabled = false; }
+    };
     const more = sec.querySelector("[data-more]");
     if (more) more.onclick = () => { sec.querySelector("[data-today]").innerHTML = `<h3>${esc(T.rc_today_q)}</h3>${form(r)}`; bindForm(sec, r); };
     bindForm(sec, r);

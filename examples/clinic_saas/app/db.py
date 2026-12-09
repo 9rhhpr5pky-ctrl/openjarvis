@@ -164,12 +164,16 @@ class Database:
         self.conn = connect(path)
         self.lock = threading.RLock()
 
+    # Одно соединение используют потоки FastAPI: и чтение, и запись — под блокировкой,
+    # иначе параллельные запросы (например, несколько фото сразу) ломают курсор SQLite.
     def one(self, sql: str, *args) -> dict | None:
-        row = self.conn.execute(sql, args).fetchone()
+        with self.lock:
+            row = self.conn.execute(sql, args).fetchone()
         return dict(row) if row else None
 
     def all(self, sql: str, *args) -> list[dict]:
-        return [dict(r) for r in self.conn.execute(sql, args).fetchall()]
+        with self.lock:
+            return [dict(r) for r in self.conn.execute(sql, args).fetchall()]
 
     def run(self, sql: str, *args) -> int:
         with self.lock:
