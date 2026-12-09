@@ -86,8 +86,18 @@ class ConsultError(Exception):
         self.code = code
 
 
+ANGLES = ("front", "profile_left", "profile_right", "three_quarter", "body", "")
+
+
 def ensure_schema(db) -> None:
+    from .db import add_column
     db.conn.executescript(SCHEMA)
+    add_column(db, "consult_photos", "angle", "TEXT NOT NULL DEFAULT ''")
+
+
+def clean_angles(angles: list[str] | None, n: int) -> list[str]:
+    angles = list(angles or [])[:n] + [""] * max(0, n - len(angles or []))
+    return [a if a in ANGLES else "" for a in angles]
 
 
 # --- Хранилище ----------------------------------------------------------------
@@ -173,7 +183,8 @@ def open_count(db, tenant: dict, client_id: int) -> int:
 
 
 def create(db, tenant: dict, *, client: dict, name: str, phone: str, description: str,
-           service_id: int | None, doctor_id: int | None, lang: str, photos: list[bytes]) -> int:
+           service_id: int | None, doctor_id: int | None, lang: str, photos: list[bytes],
+           angles: list[str] | None = None) -> int:
     description = description.strip()
     if len(description) < 10:
         raise ConsultError("short", "Опишите, пожалуйста, что хотите исправить (хотя бы пару предложений)")
@@ -199,8 +210,8 @@ def create(db, tenant: dict, *, client: dict, name: str, phone: str, description
         db.run("INSERT INTO consult_messages(consultation_id, author, user_id, author_name, text) "
                "VALUES (?, 'client', ?, ?, ?)", cid, client["id"], name.strip(), description)
     try:
-        for full, thumb, w, h in processed:
-            _store(db, tenant, cid, full, thumb, w, h)
+        for (full, thumb, w, h), angle in zip(processed, clean_angles(angles, len(processed))):
+            _store(db, tenant, cid, full, thumb, w, h, angle)
     except Exception:
         remove(db, tenant, cid)
         raise
@@ -217,10 +228,10 @@ def write_files(tenant: dict, full: bytes, thumb: bytes) -> str:
     return name
 
 
-def _store(db, tenant, cid, full, thumb, w, h) -> int:
+def _store(db, tenant, cid, full, thumb, w, h, angle: str = "") -> int:
     name = write_files(tenant, full, thumb)
-    return db.run("INSERT INTO consult_photos(tenant_id, consultation_id, file, width, height) VALUES (?,?,?,?,?)",
-                  tenant["id"], cid, name, w, h)
+    return db.run("INSERT INTO consult_photos(tenant_id, consultation_id, file, width, height, angle) VALUES (?,?,?,?,?,?)",
+                  tenant["id"], cid, name, w, h, angle)
 
 
 def get(db, tenant: dict, cid: int) -> dict | None:

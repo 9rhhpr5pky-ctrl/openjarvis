@@ -47,7 +47,7 @@ def checkin_out(c: dict, lang: str) -> dict:
     return {"id": c["id"], "day": c["day"], "pain": c["pain"], "swelling": c["swelling"],
             "temperature": c["temperature"], "flags": c["flags"],
             "flag_labels": [recovery.FLAGS[f][i] for f in c["flags"] if f in recovery.FLAGS],
-            "note": c["note"], "alert": bool(c["alert"]), "photos": c["photos"],
+            "note": c["note"], "alert": bool(c["alert"]), "photos": c["photos"], "photo_items": c["photo_items"],
             "reply": c["staff_reply"], "reply_by": c["staff_name"], "replied_at": c["replied_at"],
             "created_at": c["created_at"]}
 
@@ -100,7 +100,7 @@ def my_recoveries(request: Request, lang: str = "ru"):
 async def my_checkin(
     request: Request, rid: int,
     pain: int = Form(...), swelling: int = Form(...), temperature: str = Form(""),
-    flags: str = Form(""), note: str = Form("", max_length=2000),
+    flags: str = Form(""), note: str = Form("", max_length=2000), angles: str = Form("", max_length=100),
     photos: list[UploadFile] = File(default=[]),
 ):
     t = _tenant(request)
@@ -123,7 +123,8 @@ async def my_checkin(
             data.append(raw)
     try:
         res = recovery.add_checkin(db, t, r, pain=pain, swelling=swelling, temperature=temp,
-                                   flags=[x for x in flags.split(",") if x], note=note, photos=data)
+                                   flags=[x for x in flags.split(",") if x], note=note, photos=data,
+                                   angles=angles.split(","))
     except consult.ConsultError as e:
         _err(e)
     return res | {"clinic_phone": t["settings"].get("phone", "")}

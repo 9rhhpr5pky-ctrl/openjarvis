@@ -137,6 +137,13 @@ MIGRATIONS = [
 _local = threading.local()
 
 
+def add_column(db, table: str, column: str, ddl: str) -> None:
+    """Добавляет колонку в таблицу модуля, если её ещё нет (простая миграция)."""
+    cols = {r[1] for r in db.conn.execute(f"PRAGMA table_info({table})")}
+    if column not in cols:
+        db.conn.execute(f"ALTER TABLE {table} ADD COLUMN {column} {ddl}")
+
+
 def db_path() -> str:
     return os.environ.get("DB_PATH", str(Path(__file__).resolve().parent.parent / "data" / "clinic.db"))
 

@@ -8,6 +8,19 @@
   const telHref = p => "tel:" + String(p).replace(/[^\d+]/g, "");
   const painColor = p => p >= 7 ? "hi" : p >= 4 ? "mid" : "lo";
 
+  // Все фото сопровождения по порядку (старые → новые) с ракурсом.
+  function allPhotos(r) {
+    const out = [];
+    [...r.checkins].reverse().forEach(c => (c.photo_items || []).forEach(p =>
+      out.push({ id: p.id, angle: p.angle, day: c.day })));
+    return out;
+  }
+  function ghostsFor(r) {
+    const g = {};
+    allPhotos(r).forEach(p => { if (p.angle) g[p.angle] = `/api/recovery-photos/${p.id}`; });
+    return g;
+  }
+
   function form(r) {
     return `<form class="rc-form" data-form="${r.id}">
       <div class="field"><label>${esc(T.rc_pain)}: <b data-pain-v>3</b> / 10</label>
@@ -19,7 +32,10 @@
       <div class="field"><label>${esc(T.rc_flags_q)}</label>
         <div class="rc-flags">${FLAGS.map(f => `<label class="check"><input type="checkbox" name="flag" value="${f.code}"> <span>${esc(f.label)}</span></label>`).join("")}</div></div>
       <div class="field"><label>${esc(T.rc_note)}</label><textarea name="note" rows="2" maxlength="2000" placeholder="${esc(T.rc_note_ph)}"></textarea></div>
-      <div class="field"><label>${esc(T.rc_photo)}</label><input type="file" name="photos" accept="image/*" multiple></div>
+      <div class="field"><label>${esc(T.rc_photo)}</label>
+        <div class="pc-photos rc-shots" data-shots></div>
+        <div class="row-btns"><button type="button" class="btn btn-ghost btn-sm" data-cam>📷 ${esc(T.cam_take)}</button>
+          <label class="btn-link small">${esc(T.cam_or_file)}<input type="file" name="photos" accept="image/*" multiple hidden></label></div></div>
       <div class="error" data-err></div>
       <div><button class="btn btn-primary" type="submit">${esc(T.rc_send)}</button></div>
     </form>`;
@@ -51,7 +67,8 @@
           ${active ? `<div class="rc-today" data-today>${r.today_count
             ? `<div class="rc-ok">✓ ${esc(T.rc_today_done)}</div><button class="btn-link" data-more>${esc(T.rc_add_more)}</button>`
             : `<h3>${esc(T.rc_today_q)}</h3>${form(r)}`}</div>` : ""}
-          <h3 class="rc-h">${esc(T.rc_history)}</h3>
+          <div class="rc-hist-head"><h3 class="rc-h">${esc(T.rc_history)}</h3>
+            ${allPhotos(r).length > 1 ? `<button type="button" class="btn btn-ghost btn-sm" data-compare>⇆ ${esc(T.cmp_open)}</button>` : ""}</div>
           ${r.checkins.length ? r.checkins.map(c => `<div class="rc-entry${c.alert ? " alert" : ""}">
             <div class="rc-entry-head"><b>${esc(fmtDay(c.day))}</b>
               <span class="rc-pill ${painColor(c.pain)}">${esc(T.rc_pain)} ${c.pain}/10</span>
@@ -92,8 +109,31 @@
   }
 
   function bindForm(sec, r) {
+    const cmp = sec.querySelector("[data-compare]");
+    if (cmp) cmp.onclick = () => openCompare(allPhotos(r).map(p => ({
+      url: `/api/recovery-photos/${p.id}`, angle: p.angle,
+      label: `${fmtDay(p.day)}${p.angle ? " · " + T["cam_" + p.angle] : ""}` })),
+      { title: T.cmp_title, before: T.cmp_before, after: T.cmp_after });
     const f = sec.querySelector("[data-form]");
     if (!f) return;
+    const shots = [];  // {blob, url, angle}
+    const shotsBox = f.querySelector("[data-shots]");
+    const drawShots = () => {
+      shotsBox.innerHTML = shots.map((p, i) => `<div class="pc-thumb"><img alt="" src="${p.url}">${p.angle ? `<span class="pc-angle">${esc(T["cam_" + p.angle])}</span>` : ""}
+        <button type="button" data-rm="${i}" aria-label="×">×</button></div>`).join("");
+      shotsBox.querySelectorAll("[data-rm]").forEach(b => b.onclick = () => { shots.splice(Number(b.dataset.rm), 1); drawShots(); });
+    };
+    f.querySelector("[data-cam]").onclick = async () => {
+      if (shots.length >= 3) return;
+      const g = ghostsFor(r);
+      const shot = await GuidedCamera.open({ angle: Object.keys(g)[0] || "front", ghosts: g });
+      if (shot === "fallback") return f.photos.click();
+      if (shot) { shots.push({ blob: shot.blob, url: URL.createObjectURL(shot.blob), angle: shot.angle }); drawShots(); }
+    };
+    f.photos.onchange = () => {
+      [...f.photos.files].slice(0, 3 - shots.length).forEach(file => shots.push({ blob: file, url: URL.createObjectURL(file), angle: "" }));
+      f.photos.value = ""; drawShots();
+    };
     const v = f.querySelector("[data-pain-v]");
     f.pain.oninput = () => { v.textContent = f.pain.value; };
     f.onsubmit = async e => {
@@ -106,7 +146,8 @@
       fd.append("temperature", f.temperature.value);
       fd.append("flags", [...f.querySelectorAll("[name=flag]:checked")].map(x => x.value).join(","));
       fd.append("note", f.note.value);
-      [...f.photos.files].slice(0, 3).forEach(file => fd.append("photos", file));
+      shots.forEach((p, i) => fd.append("photos", p.blob, `photo-${i + 1}.jpg`));
+      fd.append("angles", shots.map(p => p.angle).join(","));
       try {
         const res = await api(`/api/me/recoveries/${r.id}/checkins`, { method: "POST", form: fd });
         await load();

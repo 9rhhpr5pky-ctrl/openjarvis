@@ -430,3 +430,40 @@ section.alt { background: var(--bg-alt); }
   .passport { box-shadow: none; padding: 0; }
   body { background: #fff; }
 }
+
+/* ---------- Камера с подсказкой ---------- */
+.cam { position: fixed; inset: 0; z-index: 1000; background: #000; color: #fff; }
+.cam-stage { position: absolute; inset: 0; }
+.cam-stage video, .cam-ghost { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.cam-ghost { opacity: .38; pointer-events: none; }
+.cam.mirror video, .cam.mirror .cam-ghost { transform: scaleX(-1); }
+.cam-guide { position: absolute; left: 50%; top: 46%; transform: translate(-50%, -50%); width: min(78vw, 56vh); height: auto; pointer-events: none;
+  fill: none; stroke: #fff; stroke-width: 2.5; stroke-dasharray: 8 7; filter: drop-shadow(0 0 3px #0009); }
+.cam-top { position: absolute; top: 0; left: 0; right: 0; display: flex; gap: 12px; align-items: center; padding: max(14px, env(safe-area-inset-top)) 14px 14px;
+  background: linear-gradient(#000a, transparent); }
+.cam-hint { font-size: 13px; line-height: 1.4; }
+.cam-x { flex: none; width: 40px; height: 40px; border-radius: 50%; border: 0; background: #fff3; color: #fff; font-size: 22px; cursor: pointer; }
+.cam-bottom { position: absolute; left: 0; right: 0; bottom: 0; padding: 12px 14px max(18px, env(safe-area-inset-bottom)); background: linear-gradient(transparent, #000b); }
+.cam-angles { display: flex; gap: 6px; overflow-x: auto; justify-content: center; margin-bottom: 14px; }
+.cam-angles button { flex: none; border: 1px solid #fff6; background: #0006; color: #fff; border-radius: 999px; padding: 7px 13px; font: 600 12px var(--sans); cursor: pointer; }
+.cam-angles button.on { background: #fff; color: #111; }
+.cam-controls { display: flex; justify-content: space-around; align-items: center; }
+.cam-controls button { cursor: pointer; }
+.cam-flip, .cam-ghost-btn { width: 46px; height: 46px; border-radius: 50%; border: 0; background: #fff3; color: #fff; font-size: 20px; }
+.cam-ghost-btn[hidden] { visibility: hidden; display: block; }
+.cam-shot { width: 72px; height: 72px; border-radius: 50%; border: 5px solid #fff; background: #fff4; }
+.cam-shot:active { background: #fff; }
+.pc-angle { position: absolute; left: 6px; bottom: 6px; background: rgba(20, 18, 16, .75); color: #fff; font-size: 10px; padding: 2px 8px; border-radius: 999px; }
+.cam-btn { margin-top: 10px; }
+.row-btns { display: flex; gap: 14px; align-items: center; flex-wrap: wrap; margin-top: 8px; }
+.rc-shots:empty { display: none; }
+.rc-hist-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
+.cam-stage { z-index: 0; }
+.cam-top, .cam-bottom { z-index: 2; }
+/* Скрытые радио-кнопки не должны растягивать страницу на телефоне */
+.rc-seg label, .rt-scale label { position: relative; }
+.rc-seg input, .rt-scale input, .field .rc-seg input, .field .rt-scale input { width: 1px !important; height: 1px; padding: 0; left: 0; top: 0; }
+html, body { overflow-x: hidden; }
+.cam-angles { justify-content: flex-start; }
+.cam-angles > :first-child { margin-left: auto; }
+.cam-angles > :last-child { margin-right: auto; }

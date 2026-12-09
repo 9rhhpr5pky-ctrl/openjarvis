@@ -66,6 +66,8 @@
       im_side: "Сторона", im_side_none: "—", im_side_left: "слева", im_side_right: "справа", im_serial: "Серия / LOT",
       im_notes: "Примечание", im_date: "Дата операции", im_empty: "Имплантов не найдено", im_delete_confirm: "Удалить запись об импланте?",
       im_patient_phone: "Телефон пациента", rt_ratings: "Оценки результата", rt_month: "{m} мес.", rt_none: "Оценок пока нет",
+      cmp_open: "Сравнить фото", cmp_title: "Сравнение фото", cmp_before: "Было", cmp_after: "Стало",
+      ang_front: "анфас", ang_three_quarter: "¾", ang_profile_left: "профиль ←", ang_profile_right: "профиль →", ang_body: "тело",
       saved: "Сохранено", error: "Ошибка", wd: ["Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Вс"],
       months: ["января", "февраля", "марта", "апреля", "мая", "июня", "июля", "августа", "сентября", "октября", "ноября", "декабря"],
       wd_full: ["понедельник", "вторник", "среда", "четверг", "пятница", "суббота", "воскресенье"],
@@ -136,6 +138,8 @@
       im_side: "Жағы", im_side_none: "—", im_side_left: "сол жақ", im_side_right: "оң жақ", im_serial: "Сериясы / LOT",
       im_notes: "Ескертпе", im_date: "Ота күні", im_empty: "Импланттар табылмады", im_delete_confirm: "Имплант жазбасын жоясыз ба?",
       im_patient_phone: "Пациент телефоны", rt_ratings: "Нәтиже бағалары", rt_month: "{m} ай", rt_none: "Әзірге бағалар жоқ",
+      cmp_open: "Фотоларды салыстыру", cmp_title: "Фотоларды салыстыру", cmp_before: "Болған", cmp_after: "Болды",
+      ang_front: "алдынан", ang_three_quarter: "¾", ang_profile_left: "бүйірі ←", ang_profile_right: "бүйірі →", ang_body: "дене",
       saved: "Сақталды", error: "Қате", wd: ["Дс", "Сс", "Ср", "Бс", "Жм", "Сб", "Жс"],
       months: ["қаңтар", "ақпан", "наурыз", "сәуір", "мамыр", "маусым", "шілде", "тамыз", "қыркүйек", "қазан", "қараша", "желтоқсан"],
       wd_full: ["дүйсенбі", "сейсенбі", "сәрсенбі", "бейсенбі", "жұма", "сенбі", "жексенбі"],
@@ -599,6 +603,8 @@
     };
   }
 
+  const rPhotos = r => { const out = []; [...r.checkins].reverse().forEach(c => (c.photo_items || []).forEach(p => out.push({ ...p, day: c.day }))); return out; };
+
   async function recoveryModal(id) {
     const r = await api(`/api/admin/recoveries/${id}?lang=${lang}`);
     const sw = t("r_sw");
@@ -618,7 +624,8 @@
         <a href="https://wa.me/${esc(r.client_phone.replace("+", ""))}" target="_blank" rel="noopener">WhatsApp</a></dd>
       <dt>${esc(t("r_date"))}</dt><dd>${esc(short(r.surgery_date))} · ${esc(t("r_day"))} ${r.day_n}</dd>
       <dt>${esc(t("service"))}</dt><dd>${esc(r.service || "—")} · ${esc(r.doctor || "")}</dd></dl>
-      <div class="r-cols"><div><div class="section-title">${esc(t("r_diary"))}</div>${entries}</div>
+      <div class="r-cols"><div><div class="row" style="justify-content:space-between"><div class="section-title">${esc(t("r_diary"))}</div>
+        ${rPhotos(r).length > 1 ? `<button class="btn ghost sm" data-compare>⇆ ${esc(t("cmp_open"))}</button>` : ""}</div>${entries}</div>
       <div>
         <div class="section-title">${esc(t("r_memo"))}</div>
         <textarea class="input" rows="5" data-memo>${esc(r.instructions)}</textarea>
@@ -636,6 +643,9 @@
         ${isAdmin() ? `<button class="btn ghost sm danger" data-del style="margin-left:auto">${esc(t("r_delete"))}</button>` : ""}</div>`;
     const m = modal(r.client_name, body, { wide: true });
     medcardInto($(".modal-body", m.el), r.client_phone, "afterbegin", true);
+    const cmp = $("[data-compare]", m.el);
+    if (cmp) cmp.onclick = () => openCompare(rPhotos(r).map(p => ({ url: `/api/recovery-photos/${p.id}`, angle: p.angle,
+      label: `${short(p.day)}${p.angle ? " · " + t("ang_" + p.angle) : ""}` })), { title: t("cmp_title"), before: t("cmp_before"), after: t("cmp_after") });
     $("[data-ratings]", m.el).innerHTML = r.ratings.length ? r.ratings.map(x =>
       `<div class="small"><b>★ ${x.score}/10</b> · ${esc(t("rt_month").replace("{m}", x.month))}${x.comment ? " — " + esc(x.comment) : ""}</div>`).join("")
       : `<p class="muted small">${esc(t("rt_none"))}</p>`;

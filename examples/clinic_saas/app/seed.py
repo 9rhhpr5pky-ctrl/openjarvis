@@ -230,10 +230,11 @@ def seed_recoveries(db, tenant: dict, doctor_ids: list[int], service_ids: list[i
         cid = db.run("INSERT INTO recovery_checkins(recovery_id, day, pain, swelling, temperature, note, created_at) "
                      "VALUES (?,?,?,?,?,?, datetime('now', ?))", r1, (today - timedelta(days=ago)).isoformat(),
                      pain, swell, temp, note, f"-{ago} days")
+        if ago in (4, 2, 1):  # фото анфас в разные дни — для сравнения «было / стало»
+            full, thumb, w, h = consult.process_image(_demo_image(10 + ago))
+            db.run("INSERT INTO recovery_photos(tenant_id, recovery_id, checkin_id, file, width, height, angle) "
+                   "VALUES (?,?,?,?,?,?, 'front')", tenant["id"], r1, cid, consult.write_files(tenant, full, thumb), w, h)
         if ago == 2:
-            full, thumb, w, h = consult.process_image(_demo_image(4))
-            db.run("INSERT INTO recovery_photos(tenant_id, recovery_id, checkin_id, file, width, height) "
-                   "VALUES (?,?,?,?,?,?)", tenant["id"], r1, cid, consult.write_files(tenant, full, thumb), w, h)
             recovery.reply(db, cid, r1, kim, "Всё идёт по плану: жёлтые синяки — хороший знак. "
                                               "Продолжайте капли, ждём вас на снятие швов.")
 

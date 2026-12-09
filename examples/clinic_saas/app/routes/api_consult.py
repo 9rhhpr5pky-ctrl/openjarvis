@@ -47,7 +47,8 @@ def consultation_out(db, c: dict, lang: str, staff: bool = False) -> dict:
         "id": c["id"], "status": c["status"], "created_at": c["created_at"], "updated_at": c["updated_at"],
         "service_id": c["service_id"], "service": pick(c, "service_name", lang) if c["service_id"] else "",
         "doctor_id": c["doctor_id"], "doctor": pick(c, "doctor_name", lang) if c["doctor_id"] else "",
-        "photos": [{"id": p["id"], "width": p["width"], "height": p["height"]} for p in consult.photos(db, c["id"])],
+        "photos": [{"id": p["id"], "width": p["width"], "height": p["height"], "angle": p["angle"]}
+                   for p in consult.photos(db, c["id"])],
         "messages": consult.messages(db, c["id"]),
     }
     if staff:
@@ -70,6 +71,7 @@ async def create_consultation(
     name: str = Form("", max_length=100),
     phone: str = Form("", max_length=30),
     password: str = Form("", max_length=128),
+    angles: str = Form("", max_length=200),
     photos: list[UploadFile] = File(...),
 ):
     t = _tenant(request)
@@ -106,7 +108,8 @@ async def create_consultation(
         user = new_user = db.one("SELECT * FROM users WHERE id = ?", uid)
     try:
         cid = consult.create(db, t, client=user, name=user["name"], phone=user["login"], description=description,
-                             service_id=service_id, doctor_id=doctor_id, lang=lang, photos=data)
+                             service_id=service_id, doctor_id=doctor_id, lang=lang, photos=data,
+                             angles=angles.split(","))
     except consult.ConsultError as e:
         if new_user:  # заявка не создалась — не оставляем пустой кабинет
             db.run("DELETE FROM users WHERE id = ?", new_user["id"])

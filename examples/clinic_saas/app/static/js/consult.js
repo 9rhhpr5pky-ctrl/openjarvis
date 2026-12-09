@@ -5,7 +5,7 @@
   const box = document.getElementById("pc-photos"), add = document.getElementById("pc-add");
   const input = document.getElementById("pc-file"), err = document.getElementById("pc-error");
   const btn = document.getElementById("pc-submit");
-  const photos = [];  // {blob, url}
+  const photos = [];  // {blob, url, angle}
 
   // Сжимаем на устройстве: быстрее загрузка по мобильному интернету.
   async function shrink(file) {
@@ -25,7 +25,7 @@
     photos.forEach((p, i) => {
       const el = document.createElement("div");
       el.className = "pc-thumb";
-      el.innerHTML = `<img alt=""><button type="button" aria-label="×">×</button>`;
+      el.innerHTML = `<img alt="">${p.angle ? `<span class="pc-angle">${esc(T["cam_" + p.angle])}</span>` : ""}<button type="button" aria-label="×">×</button>`;
       el.querySelector("img").src = p.url;
       el.querySelector("button").onclick = () => { URL.revokeObjectURL(p.url); photos.splice(i, 1); render(); };
       box.insertBefore(el, add);
@@ -39,9 +39,20 @@
     input.value = "";
     for (const f of files) {
       const blob = await shrink(f);
-      photos.push({ blob, url: URL.createObjectURL(blob) });
+      photos.push({ blob, url: URL.createObjectURL(blob), angle: "" });
       render();
     }
+  };
+
+  // Съёмка с контуром: ракурс сохраняется вместе с фото.
+  document.getElementById("pc-cam").onclick = async () => {
+    if (photos.length >= MAX) return;
+    const shot = await GuidedCamera.open({ angle: GuidedCamera.ORDER[photos.length % 4] });
+    if (shot === "fallback") return input.click();
+    if (!shot) return;
+    const blob = await shrink(shot.blob);
+    photos.push({ blob, url: URL.createObjectURL(blob), angle: shot.angle });
+    render();
   };
 
   form.onsubmit = async e => {
@@ -58,6 +69,7 @@
     if (form.doctor_id.value) fd.append("doctor_id", form.doctor_id.value);
     for (const k of ["name", "phone", "password"]) if (form[k]) fd.append(k, form[k].value);
     photos.forEach((p, i) => fd.append("photos", p.blob, `photo-${i + 1}.jpg`));
+    fd.append("angles", photos.map(p => p.angle).join(","));
     btn.disabled = true; btn.textContent = T.pc_sending;
     try {
       await api("/api/consultations", { method: "POST", form: fd });

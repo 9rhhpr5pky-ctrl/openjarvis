@@ -115,7 +115,9 @@ class RecoveryError(consult.ConsultError):
 
 
 def ensure_schema(db) -> None:
+    from .db import add_column
     db.conn.executescript(SCHEMA)
+    add_column(db, "recovery_photos", "angle", "TEXT NOT NULL DEFAULT ''")
 
 
 def today(tenant: dict) -> date:
@@ -159,11 +161,12 @@ def get(db, tenant: dict, rid: int) -> dict | None:
 def checkins(db, rid: int) -> list[dict]:
     rows = db.all("SELECT * FROM recovery_checkins WHERE recovery_id = ? ORDER BY id DESC", rid)
     photos: dict[int, list] = {}
-    for p in db.all("SELECT id, checkin_id FROM recovery_photos WHERE recovery_id = ? ORDER BY id", rid):
-        photos.setdefault(p["checkin_id"], []).append(p["id"])
+    for p in db.all("SELECT id, checkin_id, angle FROM recovery_photos WHERE recovery_id = ? ORDER BY id", rid):
+        photos.setdefault(p["checkin_id"], []).append(p)
     for r in rows:
         r["flags"] = json.loads(r["flags"])
-        r["photos"] = photos.get(r["id"], [])
+        r["photo_items"] = [{"id": p["id"], "angle": p["angle"]} for p in photos.get(r["id"], [])]
+        r["photos"] = [p["id"] for p in r["photo_items"]]
     return rows
 
 
@@ -172,7 +175,7 @@ def milestones(db, rid: int) -> list[dict]:
 
 
 def add_checkin(db, tenant: dict, recovery: dict, *, pain: int, swelling: int, temperature: float | None,
-                flags: list[str], note: str, photos: list[bytes]) -> dict:
+                flags: list[str], note: str, photos: list[bytes], angles: list[str] | None = None) -> dict:
     if recovery["status"] != "active":
         raise RecoveryError("finished", "Сопровождение завершено")
     if not 0 <= pain <= 10 or not 0 <= swelling <= 3:
@@ -192,10 +195,10 @@ def add_checkin(db, tenant: dict, recovery: dict, *, pain: int, swelling: int, t
         cid = db.run("INSERT INTO recovery_checkins(recovery_id, day, pain, swelling, temperature, flags, note, alert) "
                      "VALUES (?,?,?,?,?,?,?,?)", recovery["id"], day, pain, swelling, temperature,
                      json.dumps(flags), note.strip()[:2000], int(alert))
-    for full, thumb, w, h in processed:
+    for (full, thumb, w, h), angle in zip(processed, consult.clean_angles(angles, len(processed))):
         name = consult.write_files(tenant, full, thumb)
-        db.run("INSERT INTO recovery_photos(tenant_id, recovery_id, checkin_id, file, width, height) VALUES (?,?,?,?,?,?)",
-               tenant["id"], recovery["id"], cid, name, w, h)
+        db.run("INSERT INTO recovery_photos(tenant_id, recovery_id, checkin_id, file, width, height, angle) "
+               "VALUES (?,?,?,?,?,?,?)", tenant["id"], recovery["id"], cid, name, w, h, angle)
     return {"id": cid, "alert": alert, "emergency": bool(EMERGENCY & set(flags))}
 
 
