@@ -163,6 +163,7 @@ def seed_demo(db, slug: str = "marhatovna", plan: str = "pro") -> int:
                        f"+7701{rnd.randint(1000000, 9999999)}")
     seed_consultations(db, {"id": tid, "slug": slug}, doctor_ids, service_ids)
     seed_recoveries(db, {"id": tid, "slug": slug, "settings": SETTINGS}, doctor_ids, service_ids)
+    seed_documents(db, {"id": tid, "slug": slug, "name": SETTINGS["brand_ru"], "settings": SETTINGS}, doctor_ids, service_ids)
     return tid
 
 
@@ -272,3 +273,37 @@ def seed_recoveries(db, tenant: dict, doctor_ids: list[int], service_ids: list[i
 if __name__ == "__main__":
     from .db import Database
     print("tenant id:", seed_demo(Database()))
+
+
+def seed_documents(db, tenant: dict, doctor_ids: list[int], service_ids: list[int]) -> None:
+    """Демо: у Айгерим подписанное согласие и принятая смета на блефаропластику,
+    а на ринопластику — новая смета и согласие, которые ждут её решения."""
+    from . import documents
+    documents.ensure_schema(db)
+    aigerim = db.one("SELECT * FROM users WHERE tenant_id = ? AND login = '+77010000000'", tenant["id"])
+    staff = {u["login"]: u["id"] for u in db.all("SELECT id, login FROM users WHERE tenant_id = ?", tenant["id"])}
+    svc = {r["id"]: r for r in db.all("SELECT * FROM services WHERE tenant_id = ?", tenant["id"])}
+    doc = {r["id"]: r for r in db.all("SELECT * FROM doctors WHERE tenant_id = ?", tenant["id"])}
+
+    def add(service_id, doctor_id, author, *, est_status, con_signed, ago):
+        s, d = svc[service_id], doc[doctor_id]
+        items, total = documents.clean_items(documents.default_items(s))
+        db.run("INSERT INTO estimates(tenant_id, client_id, doctor_id, service_id, title, items, total, valid_until, notes, "
+               "status, created_by, created_at, decided_at) VALUES (?,?,?,?,?,?,?, date('now', ?),?,?,?, datetime('now', ?), ?)",
+               tenant["id"], aigerim["id"], doctor_id, service_id, "Смета: " + s["name_ru"],
+               json.dumps(items, ensure_ascii=False), total, f"{30 - ago} days",
+               "Оплата частями: 30% при записи на операцию, остальное — в день операции. Повторные осмотры входят в стоимость.",
+               est_status, author, f"-{ago} days", None)
+        if est_status == "accepted":
+            db.run("UPDATE estimates SET decided_at = datetime('now', ?) WHERE id = last_insert_rowid()", f"-{ago - 1} days")
+        title = "Информированное добровольное согласие: " + s["name_ru"]
+        body = documents.consent_text(tenant, patient=aigerim["name"], procedure=s["name_ru"], doctor=d["name_ru"])
+        cid = db.run("INSERT INTO consents(tenant_id, client_id, doctor_id, service_id, title, body, body_hash, created_by, created_at) "
+                     "VALUES (?,?,?,?,?,?,?,?, datetime('now', ?))", tenant["id"], aigerim["id"], doctor_id, service_id,
+                     title, body, documents.text_hash(title, body), author, f"-{ago} days")
+        if con_signed:
+            db.run("UPDATE consents SET status = 'signed', signed_at = datetime('now', ?), signed_name = ?, signed_ip = '95.56.12.34', "
+                   "signed_ua = 'demo' WHERE id = ?", f"-{ago - 1} days", aigerim["name"], cid)
+
+    add(service_ids[1], doctor_ids[2], staff["kim"], est_status="accepted", con_signed=True, ago=8)
+    add(service_ids[4], doctor_ids[0], staff["ahmetova"], est_status="sent", con_signed=False, ago=1)

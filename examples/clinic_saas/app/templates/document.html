@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% block title %}{{ doc.title }} — {{ brand }}{% endblock %}
+{% macro dt(v) %}{% if v %}{{ v[:10].split('-') | reverse | join('.') }}{% if v|length > 10 %} {{ v[11:16] }}{% endif %}{% endif %}{% endmacro %}
+{% macro money(v) %}{{ "{:,}".format(v).replace(",", " ") }} ₸{% endmacro %}
+{% block content %}
+<div class="container passport-wrap">
+  <div class="passport doc">
+    <div class="passport-head">
+      <div><div class="eyebrow">{{ brand }}</div><h1>{{ doc.title }}</h1></div>
+      <button class="btn btn-ghost btn-sm no-print" onclick="window.print()">{{ t.mc_print }}</button>
+    </div>
+    <dl class="passport-kv">
+      <div><dt>{{ t.mc_patient }}</dt><dd>{{ doc.client_name }} · {{ doc.client_phone }}</dd></div>
+      {% if doc.doctor %}<div><dt>{{ t.mc_surgeon }}</dt><dd>{{ doc.doctor }}</dd></div>{% endif %}
+      <div><dt>{{ t.mc_clinic }}</dt><dd>{{ brand }} · {{ s.address }} · {{ s.phone }}</dd></div>
+    </dl>
+    {% if kind == "estimate" %}
+    <table class="passport-table doc-items">
+      <thead><tr><th>{{ t.dc_item }}</th><th>{{ t.dc_qty }}</th><th>{{ t.dc_price }}</th><th>{{ t.dc_sum }}</th></tr></thead>
+      <tbody>{% for i in doc["items"] %}
+        <tr><td>{{ i.title }}</td><td>{{ i.qty }}</td><td>{% if i.price %}{{ money(i.price) }}{% endif %}</td><td><b>{% if i.price %}{{ money(i.qty * i.price) }}{% else %}{{ t.dc_included }}{% endif %}</b></td></tr>
+      {% endfor %}</tbody>
+    </table>
+    <div class="doc-total"><span>{{ t.dc_total }}</span><b>{{ money(doc.total) }}</b></div>
+    {% if doc.notes %}<p class="doc-notes">{{ doc.notes }}</p>{% endif %}
+    <p class="muted small">{% if doc.valid_until %}{{ t.dc_valid }} {{ dt(doc.valid_until) }}. {% endif %}{{ t.dc_estimate_note }}</p>
+    {% if doc.status == "accepted" %}<p class="doc-stamp">✓ {{ t.dc_accepted_at }} {{ dt(doc.decided_at) }}</p>{% endif %}
+    {% else %}
+    <div class="doc-body">{{ doc.body }}</div>
+    {% if doc.status == "signed" %}
+    <div class="doc-sign">
+      <div class="doc-stamp">✓ {{ t.dc_signed_e }}</div>
+      <dl class="passport-kv">
+        <div><dt>{{ t.dc_signer }}</dt><dd>{{ doc.signed_name }}</dd></div>
+        <div><dt>{{ t.dc_signed_at }}</dt><dd>{{ dt(doc.signed_at) }} (UTC) · IP {{ doc.signed_ip }}</dd></div>
+        <div><dt>{{ t.dc_hash }}</dt><dd class="doc-hash">SHA-256 {{ doc.body_hash }}</dd></div>
+      </dl>
+    </div>
+    {% else %}<p class="doc-stamp pending">{{ t.dc_pending }}</p>{% endif %}
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

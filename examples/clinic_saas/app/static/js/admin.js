@@ -38,6 +38,17 @@
       hours: "Часы работы", days_ahead: "Запись открыта на, дней", lead: "Не раньше чем за, мин", max_active: "Активных записей на номер",
       current_plan: "Текущий тариф", per_month: "₸/мес", unlimited: "без ограничений", doctors_lim: "врачей", staff_lim: "сотрудников",
       f_site: "Сайт", f_booking: "Онлайн-запись", f_cabinet: "Кабинет клиента", f_admin_panel: "Панель клиники",
+      nav_docs: "Сметы и согласия", dc_estimates: "Сметы", dc_consents: "Согласия", dc_new_estimate: "Смета", dc_new_consent: "Согласие",
+      dc_est_hint: "Смета «под ключ»: операция, анестезия, анализы, стационар, бельё и осмотры — пациент видит итог заранее и принимает его в кабинете.",
+      dc_con_hint: "Информированное согласие: пациент читает текст в кабинете и подписывает — ФИО и пароль. Сохраняются время, IP и отпечаток текста.",
+      dc_doc: "Документ", dc_date: "Дата", dc_empty: "Документов пока нет", dc_auto_items: "Позиции заполнятся автоматически — проверьте цены и отправьте пациенту.",
+      dc_create: "Создать", dc_item: "Позиция", dc_qty: "Кол-во", dc_price: "Цена, ₸", dc_add_row: "Строка", dc_total: "Итого", dc_valid: "Действительна до",
+      dc_notes: "Примечание для пациента", dc_notes_ph: "Что входит, что оплачивается отдельно, условия оплаты…", dc_send_patient: "Отправить пациенту",
+      dc_resend: "Сохранить и отправить", dc_print: "Печать", dc_sent: "Отправлено в кабинет пациента", dc_delete_confirm: "Удалить документ?",
+      dc_fill_tpl: "Заполнить по шаблону", dc_text: "Текст согласия", dc_signed_by: "Подписал(а)", dc_delete: "Удалить",
+      dc_legal: "Шаблон — пример. Утвердите текст со своим юристом. Подпись: ФИО + пароль кабинета; подписание через SMS/eGov можно подключить позже.",
+      dc_st_draft: "Черновик", dc_st_sent: "Ждёт решения", dc_st_accepted: "Принята", dc_st_declined: "Есть вопрос", dc_st_pending: "Ждёт подписи", dc_st_signed: "Подписано",
+      f_recovery: "Дневник восстановления", f_documents: "Сметы и согласия",
       f_photo_consult: "Фото-консультации", f_ai_assistant: "AI-ассистент", f_custom_domain: "Свой домен",
       f_analytics: "Аналитика", f_api_access: "API",
       c_all: "Все", c_new: "Ждут ответа", c_answered: "Отвечено", c_closed: "Завершены",
@@ -110,6 +121,17 @@
       hours: "Жұмыс уақыты", days_ahead: "Жазылу ашық, күн", lead: "Кемінде, мин бұрын", max_active: "Бір нөмірге белсенді жазылу",
       current_plan: "Ағымдағы тариф", per_month: "₸/ай", unlimited: "шексіз", doctors_lim: "дәрігер", staff_lim: "қызметкер",
       f_site: "Сайт", f_booking: "Онлайн жазылу", f_cabinet: "Клиент кабинеті", f_admin_panel: "Клиника панелі",
+      nav_docs: "Сметалар мен келісімдер", dc_estimates: "Сметалар", dc_consents: "Келісімдер", dc_new_estimate: "Смета", dc_new_consent: "Келісім",
+      dc_est_hint: "Толық смета: ота, анестезия, талдаулар, стационар, іш киім және тексерулер — пациент қорытындыны алдын ала көріп, кабинетте қабылдайды.",
+      dc_con_hint: "Ақпараттандырылған келісім: пациент мәтінді кабинетте оқып, қол қояды — АЖТ және құпиясөз. Уақыты, IP және мәтін ізі сақталады.",
+      dc_doc: "Құжат", dc_date: "Күні", dc_empty: "Әзірге құжат жоқ", dc_auto_items: "Позициялар автоматты толтырылады — бағаларды тексеріп, пациентке жіберіңіз.",
+      dc_create: "Құру", dc_item: "Позиция", dc_qty: "Саны", dc_price: "Бағасы, ₸", dc_add_row: "Жол", dc_total: "Барлығы", dc_valid: "Жарамды мерзімі",
+      dc_notes: "Пациентке ескертпе", dc_notes_ph: "Не кіреді, не бөлек төленеді, төлем шарттары…", dc_send_patient: "Пациентке жіберу",
+      dc_resend: "Сақтау және жіберу", dc_print: "Басып шығару", dc_sent: "Пациент кабинетіне жіберілді", dc_delete_confirm: "Құжатты жою керек пе?",
+      dc_fill_tpl: "Үлгі бойынша толтыру", dc_text: "Келісім мәтіні", dc_signed_by: "Қол қойған", dc_delete: "Жою",
+      dc_legal: "Үлгі — мысал. Мәтінді заңгеріңізбен бекітіңіз. Қолтаңба: АЖТ + кабинет құпиясөзі; SMS/eGov арқылы қол қоюды кейін қосуға болады.",
+      dc_st_draft: "Жоба", dc_st_sent: "Шешім күтуде", dc_st_accepted: "Қабылданды", dc_st_declined: "Сұрақ бар", dc_st_pending: "Қол күтуде", dc_st_signed: "Қол қойылды",
+      f_recovery: "Қалпына келу күнделігі", f_documents: "Сметалар мен келісімдер",
       f_photo_consult: "Фото-кеңестер", f_ai_assistant: "AI-көмекші", f_custom_domain: "Жеке домен",
       f_analytics: "Аналитика", f_api_access: "API",
       c_all: "Барлығы", c_new: "Жауап күтуде", c_answered: "Жауап берілді", c_closed: "Аяқталған",
@@ -208,7 +230,7 @@
   const svcName = s => (lang === "kk" && s.name_kk) || s.name_ru;
 
   const NAV = [
-    ["schedule", "◷", false], ["clients", "☺", false], ["consult", "◩", false], ["recovery", "♡", false], ["implants", "◎", false],
+    ["schedule", "◷", false], ["clients", "☺", false], ["consult", "◩", false], ["recovery", "♡", false], ["implants", "◎", false], ["docs", "▤", false],
     ["services", "₸", true], ["doctors", "✚", true], ["users", "⚿", true], ["settings", "⚙", true],
   ];
 
@@ -749,6 +771,144 @@
     await load();
   }
 
+  // ---------- Сметы и согласия ----------
+  const dcBadge = s => `<span class="badge ${{ accepted: "booked", signed: "booked", sent: "c-new", pending: "c-new", declined: "cancelled", draft: "c-closed" }[s] || ""}">${esc(t("dc_st_" + s))}</span>`;
+  const svcOpts = (sel = "") => `<option value="">—</option>` + S.services.filter(s => s.active).map(s => `<option value="${s.id}" ${String(s.id) === String(sel) ? "selected" : ""}>${esc(svcName(s))}</option>`).join("");
+  const docOpts2 = () => S.doctors.filter(d => d.active).map(d => `<option value="${d.id}">${esc(docName(d))}</option>`).join("");
+
+  async function viewDocs() {
+    if (!S.me.clinic.features.includes("documents")) {
+      $("#view").innerHTML = `<div class="card placeholder"><div class="big">▤</div><p>${esc(t("consult_plan"))}</p></div>`;
+      return;
+    }
+    if (!S.doctors.length) await loadRefs();
+    S.dTab = S.dTab || "estimates";
+    const rows = await api(`/api/admin/${S.dTab}`);
+    const est = S.dTab === "estimates";
+    $("#view").innerHTML = `<div class="toolbar">
+        ${["estimates", "consents"].map(f => `<button class="btn ${f === S.dTab ? "" : "ghost"} sm" data-dt="${f}">${esc(t("dc_" + f))}</button>`).join("")}
+        <button class="btn sm" data-new style="margin-left:auto">+ ${esc(t(est ? "dc_new_estimate" : "dc_new_consent"))}</button></div>
+      <p class="muted small" style="margin-top:0">${esc(t(est ? "dc_est_hint" : "dc_con_hint"))}</p>
+      ${rows.length ? `<table class="table responsive"><thead><tr><th>${esc(t("r_patient"))}</th><th>${esc(t("dc_doc"))}</th>
+        ${est ? `<th>${esc(t("dc_total"))}</th>` : ""}<th>${esc(t("status"))}</th><th>${esc(t("dc_date"))}</th></tr></thead><tbody>` +
+        rows.map(r => `<tr class="click" data-d="${r.id}"><td><b>${esc(r.client_name)}</b><br><span class="muted small">${esc(fmtPhone(r.client_phone))}</span></td>
+          <td>${esc(r.title)}${r.client_comment ? `<br><span class="small">💬 ${esc(r.client_comment)}</span>` : ""}</td>
+          ${est ? `<td class="price">${fmt(r.total)} ₸</td>` : ""}<td>${dcBadge(r.status)}</td>
+          <td class="small">${esc(short((r.decided_at || r.signed_at || r.created_at).slice(0, 10)))}</td></tr>`).join("") + `</tbody></table>`
+        : `<p class="muted">${esc(t("dc_empty"))}</p>`}`;
+    $$("[data-dt]").forEach(b => b.onclick = () => { S.dTab = b.dataset.dt; show("docs"); });
+    $$("[data-d]").forEach(tr => tr.onclick = () => est ? estimateModal(Number(tr.dataset.d)).catch(e => toast(e.message, true))
+      : consentModal(rows.find(r => r.id === Number(tr.dataset.d))));
+    $("[data-new]").onclick = est ? newEstimate : newConsent;
+  }
+
+  function newEstimate() {
+    const m = modal(t("dc_new_estimate"), `<form class="stack" data-f>
+      <label class="field"><span>${esc(t("r_phone"))}</span><input name="phone" type="tel" required placeholder="+7 7XX XXX XX XX"></label>
+      ${isAdmin() ? `<label class="field"><span>${esc(t("doctor"))}</span><select name="doctor_id">${docOpts2()}</select></label>` : ""}
+      <label class="field"><span>${esc(t("service"))}</span><select name="service_id">${svcOpts()}</select></label>
+      <p class="muted small" style="margin:0">${esc(t("dc_auto_items"))}</p>
+      <div class="error" data-err></div><button class="btn" type="submit">${esc(t("dc_create"))}</button></form>`);
+    $("[data-f]", m.el).onsubmit = e => {
+      e.preventDefault();
+      const f = e.target;
+      busy(f.querySelector("[type=submit]"), async () => {
+        try {
+          const r = await api("/api/admin/estimates", { method: "POST", body: { phone: f.phone.value, lang,
+            doctor_id: f.doctor_id ? Number(f.doctor_id.value) : null, service_id: f.service_id.value ? Number(f.service_id.value) : null } });
+          m.close(); S.dTab = "estimates"; await show("docs"); estimateModal(r.id);
+        } catch (ex) { $("[data-err]", m.el).textContent = ex.message; }
+      });
+    };
+  }
+
+  async function estimateModal(id) {
+    const e = await api(`/api/admin/estimates/${id}`);
+    const locked = e.status === "accepted";
+    const row = (i = { title: "", qty: 1, price: 0 }) => `<div class="dc-item" data-item>
+      <input class="input" data-k="title" value="${esc(i.title)}" placeholder="${esc(t("dc_item"))}" ${locked ? "disabled" : ""}>
+      <input class="input" data-k="qty" type="number" min="1" value="${i.qty}" ${locked ? "disabled" : ""}>
+      <input class="input" data-k="price" type="number" min="0" step="1000" value="${i.price}" ${locked ? "disabled" : ""}>
+      ${locked ? "" : `<button type="button" class="icon-btn" data-rm aria-label="remove">×</button>`}</div>`;
+    const m = modal(e.title, `<form class="stack" data-f>
+      <div class="row" style="justify-content:space-between"><span><b>${esc(e.client_name)}</b> · ${esc(fmtPhone(e.client_phone))}</span>${dcBadge(e.status)}</div>
+      ${e.client_comment ? `<div class="card small">💬 ${esc(e.client_comment)}</div>` : ""}
+      <label class="field"><span>${esc(t("dc_doc"))}</span><input name="mtitle" value="${esc(e.title)}" ${locked ? "disabled" : ""}></label>
+      <div class="dc-item dc-head"><span>${esc(t("dc_item"))}</span><span>${esc(t("dc_qty"))}</span><span>${esc(t("dc_price"))}</span><span></span></div>
+      <div data-items>${e.items.map(row).join("")}</div>
+      ${locked ? "" : `<button type="button" class="btn ghost sm" data-addrow style="justify-self:start">+ ${esc(t("dc_add_row"))}</button>`}
+      <div class="dc-total-a"><span>${esc(t("dc_total"))}</span><b data-total></b></div>
+      <div class="grid2"><label class="field"><span>${esc(t("dc_valid"))}</span><input name="valid_until" type="date" value="${e.valid_until || ""}" ${locked ? "disabled" : ""}></label></div>
+      <label class="field"><span>${esc(t("dc_notes"))}</span><textarea name="notes" rows="3" placeholder="${esc(t("dc_notes_ph"))}" ${locked ? "disabled" : ""}>${esc(e.notes)}</textarea></label>
+      <div class="error" data-err></div></form>`, { wide: true, foot: `
+      ${locked ? "" : `<button class="btn ghost" data-save>${esc(t("save"))}</button><button class="btn" data-send>${esc(t(e.status === "draft" ? "dc_send_patient" : "dc_resend"))}</button>`}
+      <a class="btn ghost" href="/${lang}/doc/estimate/${id}" target="_blank">${esc(t("dc_print"))}</a>
+      ${!locked || isAdmin() ? `<button class="btn ghost danger" data-del style="margin-left:auto">${esc(t("dc_delete"))}</button>` : ""}` });
+    const box = $("[data-items]", m.el);
+    const items = () => $$("[data-item]", box).map(r => ({ title: $("[data-k=title]", r).value, qty: Number($("[data-k=qty]", r).value) || 1, price: Number($("[data-k=price]", r).value) || 0 }));
+    const recalc = () => { $("[data-total]", m.el).textContent = fmt(items().filter(i => i.title.trim()).reduce((s, i) => s + i.qty * i.price, 0)) + " ₸"; };
+    const wire = () => { $$("[data-rm]", box).forEach(b => b.onclick = () => { b.closest("[data-item]").remove(); recalc(); }); };
+    box.oninput = recalc; wire(); recalc();
+    const add = $("[data-addrow]", m.el);
+    if (add) add.onclick = () => { box.insertAdjacentHTML("beforeend", row()); wire(); $$("[data-k=title]", box).pop().focus(); };
+    const f = $("[data-f]", m.el);
+    const save = () => api(`/api/admin/estimates/${id}`, { method: "PUT", body: { title: f.mtitle.value, items: items(), valid_until: f.valid_until.value || null, notes: f.notes.value } });
+    const fail = ex => { $("[data-err]", m.el).textContent = ex.message; };
+    const sv = $("[data-save]", m.el);
+    if (sv) sv.onclick = () => busy(sv, async () => { try { await save(); toast(t("saved")); m.close(); show("docs"); } catch (ex) { fail(ex); } });
+    const sn = $("[data-send]", m.el);
+    if (sn) sn.onclick = () => busy(sn, async () => {
+      try { await save(); await api(`/api/admin/estimates/${id}/send`, { method: "POST" }); toast(t("dc_sent")); m.close(); show("docs"); } catch (ex) { fail(ex); }
+    });
+    const dl = $("[data-del]", m.el);
+    if (dl) dl.onclick = () => confirm(t("dc_delete_confirm")) && api(`/api/admin/estimates/${id}`, { method: "DELETE" }).then(() => { m.close(); show("docs"); }).catch(fail);
+  }
+
+  function newConsent() {
+    const m = modal(t("dc_new_consent"), `<form class="stack" data-f>
+      <label class="field"><span>${esc(t("r_phone"))}</span><input name="phone" type="tel" required placeholder="+7 7XX XXX XX XX"></label>
+      <div class="grid2">${isAdmin() ? `<label class="field"><span>${esc(t("doctor"))}</span><select name="doctor_id">${docOpts2()}</select></label>` : ""}
+      <label class="field"><span>${esc(t("service"))}</span><select name="service_id">${svcOpts()}</select></label></div>
+      <button type="button" class="btn ghost sm" data-tpl style="justify-self:start">${esc(t("dc_fill_tpl"))}</button>
+      <label class="field"><span>${esc(t("dc_doc"))}</span><input name="mtitle" required></label>
+      <label class="field"><span>${esc(t("dc_text"))}</span><textarea name="body" rows="14" required></textarea></label>
+      <p class="muted small" style="margin:0">${esc(t("dc_legal"))}</p>
+      <div class="error" data-err></div><button class="btn" type="submit">${esc(t("dc_send_patient"))}</button></form>`, { wide: true });
+    const f = $("[data-f]", m.el), err = $("[data-err]", m.el);
+    const ids = () => ({ doctor_id: f.doctor_id ? Number(f.doctor_id.value) : null, service_id: f.service_id.value ? Number(f.service_id.value) : null });
+    $("[data-tpl]", m.el).onclick = e => busy(e.target, async () => {
+      err.textContent = "";
+      const q = ids();
+      try {
+        const r = await api(`/api/admin/consents/template?lang=${lang}&phone=${encodeURIComponent(f.phone.value)}` +
+          (q.doctor_id ? `&doctor_id=${q.doctor_id}` : "") + (q.service_id ? `&service_id=${q.service_id}` : ""));
+        f.mtitle.value = r.title; f.body.value = r.body;
+      } catch (ex) { err.textContent = ex.message; }
+    });
+    f.onsubmit = e => {
+      e.preventDefault();
+      busy(f.querySelector("[type=submit]"), async () => {
+        try {
+          await api("/api/admin/consents", { method: "POST", body: { phone: f.phone.value, lang, title: f.mtitle.value, body: f.body.value, ...ids() } });
+          toast(t("dc_sent")); m.close(); S.dTab = "consents"; show("docs");
+        } catch (ex) { err.textContent = ex.message; }
+      });
+    };
+  }
+
+  function consentModal(c) {
+    const signed = c.status === "signed";
+    const m = modal(c.title, `<div class="stack">
+      <div class="row" style="justify-content:space-between"><span><b>${esc(c.client_name)}</b> · ${esc(fmtPhone(c.client_phone))}</span>${dcBadge(c.status)}</div>
+      ${signed ? `<div class="card small">✓ ${esc(t("dc_signed_by"))}: <b>${esc(c.signed_name)}</b><br>${esc(c.signed_at)} UTC · IP ${esc(c.signed_ip)}<br>
+        <span class="muted" style="word-break:break-all">SHA-256 ${esc(c.body_hash)}</span></div>` : ""}
+      <div class="dc-text-a">${esc(c.body)}</div></div>`, { wide: true, foot: `
+      <a class="btn ghost" href="/${lang}/doc/consent/${c.id}" target="_blank">${esc(t("dc_print"))}</a>
+      ${signed ? "" : `<button class="btn ghost danger" data-del style="margin-left:auto">${esc(t("dc_delete"))}</button>`}` });
+    const dl = $("[data-del]", m.el);
+    if (dl) dl.onclick = () => confirm(t("dc_delete_confirm")) && api(`/api/admin/consents/${c.id}`, { method: "DELETE" }).then(() => { m.close(); show("docs"); }).catch(e => toast(e.message, true));
+  }
+
   // ---------- Услуги ----------
   async function viewServices() {
     await loadRefs();
@@ -920,7 +1080,7 @@
     };
   }
 
-  const VIEWS = { schedule: viewSchedule, clients: viewClients, consult: viewConsult, recovery: viewRecovery, implants: viewImplants, services: viewServices,
+  const VIEWS = { schedule: viewSchedule, clients: viewClients, consult: viewConsult, recovery: viewRecovery, implants: viewImplants, docs: viewDocs, services: viewServices,
                   doctors: viewDoctors, users: viewUsers, settings: viewSettings };
 
   // ---------- Вход ----------

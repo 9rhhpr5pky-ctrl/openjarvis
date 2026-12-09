@@ -421,6 +421,8 @@ section.alt { background: var(--bg-alt); }
 @media (max-width: 960px) { .mc-grid { grid-template-columns: 1fr; } }
 @media (max-width: 600px) {
   .passport { padding: 20px; }
+  .passport-head { flex-direction: column-reverse; }
+  .passport-head .btn { align-self: flex-end; }
   .passport-table thead { display: none; }
   .passport-table tr { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 12px; padding: 12px 0; border-bottom: 1px solid var(--line); }
   .passport-table td { border: 0; padding: 0; }
@@ -467,3 +469,36 @@ html, body { overflow-x: hidden; }
 .cam-angles { justify-content: flex-start; }
 .cam-angles > :first-child { margin-left: auto; }
 .cam-angles > :last-child { margin-right: auto; }
+
+/* Документы: смета и согласие */
+.doc-items td:nth-child(n+2), .doc-items th:nth-child(n+2) { text-align: right; white-space: nowrap; }
+.doc-total { display: flex; justify-content: space-between; align-items: baseline; padding: 14px 0; border-top: 2px solid var(--ink, #222); font-size: 18px; }
+.doc-total b { font-size: 26px; }
+.doc-notes { white-space: pre-wrap; background: var(--cream, #f7f2ec); padding: 14px 16px; border-radius: 12px; }
+.doc-body { white-space: pre-wrap; line-height: 1.6; font-size: 15px; margin: 10px 0 20px; }
+.doc-sign { border-top: 1px solid var(--line); padding-top: 14px; }
+.doc-stamp { display: inline-block; color: #2f7a4f; border: 2px solid #2f7a4f; border-radius: 10px; padding: 6px 12px; font-weight: 600; }
+.doc-stamp.pending { color: #a8741a; border-color: #a8741a; }
+.doc-hash { font-family: ui-monospace, monospace; font-size: 11px; word-break: break-all; }
+.dc { margin-top: 24px; }
+.dc-card { border: 1px solid var(--line); border-radius: 14px; padding: 16px; margin-top: 12px; background: #fff; }
+.dc-card h4 { margin: 0 0 4px; font-size: 16px; line-height: 1.35; }
+.dc-row { display: flex; justify-content: space-between; gap: 10px; font-size: 14px; padding: 4px 0; border-bottom: 1px dashed var(--line); }
+.dc-row span:last-child { white-space: nowrap; }
+.dc-sum { display: flex; justify-content: space-between; font-weight: 700; font-size: 17px; padding-top: 8px; }
+.dc-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.dc-status { align-self: flex-start; flex-shrink: 0; line-height: 1.5; font-size: 12px; padding: 3px 9px; border-radius: 99px; background: #eee; white-space: nowrap; }
+.dc-status.ok { background: #e3f3e8; color: #2f7a4f; }
+.dc-status.wait { background: #fbf0dc; color: #a8741a; }
+.dc-status.no { background: #f9e2e2; color: #a33; }
+.dc-text { white-space: pre-wrap; max-height: 320px; overflow: auto; font-size: 14px; line-height: 1.55; background: var(--cream, #f7f2ec); padding: 12px 14px; border-radius: 10px; margin: 10px 0; }
+.dc-form { display: grid; gap: 10px; margin-top: 10px; }
+.dc-form input[type=text], .dc-form input[type=password], .dc-form textarea { width: 100%; box-sizing: border-box; }
+.dc-check { display: flex; gap: 8px; align-items: flex-start; font-size: 14px; }
+.dc-check input { width: auto !important; margin-top: 3px; }
+@media (max-width: 600px) {
+  .doc-items tr { grid-template-columns: 1fr auto; }
+  .doc-items td:first-child { grid-column: 1 / -1; }
+  .doc-items td:nth-child(2) { display: none; }
+  .doc-items td:nth-child(3) { text-align: left; color: var(--muted); font-size: 13px; }
+}

@@ -28,7 +28,7 @@ def _ctx(request: Request, lang: str, page: str) -> dict:
         "brand": s.get(f"brand_{lang}") or t["name"],
         "s": {k[:-3]: v for k, v in s.items() if k.endswith("_" + lang)} | s,
         "lang_urls": other, "user": current_user(request, t),
-        "features": {f: has_feature(t, f) for f in ("photo_consult", "ai_assistant", "recovery")},
+        "features": {f: has_feature(t, f) for f in ("photo_consult", "ai_assistant", "recovery", "documents")},
         "i18n_json": json.dumps(strings(lang), ensure_ascii=False),
     }
 
@@ -115,4 +115,34 @@ def implants_page(request: Request, lang: str):
     ctx["implants"] = [medcard.implant_out(r, lang) for r in medcard.implants_of(db, ctx["tenant"], ctx["user"]["id"])]
     resp = render(request, "implants.html", ctx)
     resp.headers["Cache-Control"] = "no-store"
+    return resp
+
+
+@router.get("/{lang}/doc/{kind}/{doc_id}")
+def document_page(request: Request, lang: str, kind: str, doc_id: int):
+    """Печатная версия сметы или согласия: для пациента-владельца и сотрудников."""
+    import json
+    ctx = _ctx(request, lang, "document")
+    u, t = ctx["user"], ctx["tenant"]
+    if kind not in ("estimate", "consent") or not ctx["features"]["documents"]:
+        raise HTTPException(404)
+    if not u:
+        return RedirectResponse(f"/{lang}/login", 302)
+    db = request.app.state.db
+    table = "estimates" if kind == "estimate" else "consents"
+    d = db.one(f"SELECT x.*, c.name AS client_name, c.login AS client_phone, dr.name_ru AS doctor_ru, dr.name_kk AS doctor_kk "
+               f"FROM {table} x JOIN users c ON c.id = x.client_id LEFT JOIN doctors dr ON dr.id = x.doctor_id "
+               f"WHERE x.id = ? AND x.tenant_id = ?", doc_id, t["id"])
+    ok = d and (u["role"] == "admin"
+                or (u["role"] == "client" and d["client_id"] == u["id"] and (kind == "consent" or d["status"] != "draft"))
+                or (u["role"] == "surgeon" and (d["doctor_id"] == u["doctor_id"] or d["created_by"] == u["id"])))
+    if not ok:
+        raise HTTPException(404)
+    d = dict(d)
+    d["doctor"] = (d["doctor_kk"] if lang == "kk" and d["doctor_kk"] else d["doctor_ru"]) or ""
+    if kind == "estimate":
+        d["items"] = json.loads(d["items"])
+    ctx.update(kind=kind, doc=d)
+    resp = render(request, "document.html", ctx)
+    resp.headers["Cache-Control"] = "private, no-store"
     return resp

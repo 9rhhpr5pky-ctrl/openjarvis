@@ -222,3 +222,13 @@ tr.r-alert td:first-child { box-shadow: inset 3px 0 0 var(--danger); }
 @media (max-width: 760px) { .r-cols { grid-template-columns: 1fr; } }
 .mc-box { background: #faf6f0; border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; margin-bottom: 16px; }
 .mc-box .section-title { margin: 0; }
+
+/* Сметы и согласия */
+.dc-item { display: grid; grid-template-columns: 1fr 70px 120px 32px; gap: 8px; align-items: center; margin-bottom: 6px; }
+.dc-item.dc-head { font-size: 11px; color: var(--soft); text-transform: uppercase; letter-spacing: .05em; margin: 0; }
+.dc-total-a { display: flex; justify-content: space-between; align-items: baseline; border-top: 2px solid var(--line); padding-top: 10px; font-size: 16px; }
+.dc-total-a b { font-size: 22px; }
+.dc-text-a { white-space: pre-wrap; font-size: 14px; line-height: 1.55; background: #faf7f2; border-radius: 10px; padding: 14px; max-height: 50vh; overflow: auto; }
+@media (max-width: 640px) {
+  .dc-item { grid-template-columns: 1fr 56px 96px 28px; gap: 6px; }
+}
