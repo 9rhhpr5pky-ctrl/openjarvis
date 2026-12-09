@@ -40,7 +40,9 @@ def test_staff_access_to_medcard(app):
     seit = login(app, "seitkali", "surgeon123")  # оперировал Айгерим (демо)
     mc = seit.get(f"/api/admin/medcard?phone={phone}").json()
     assert "Есть аллергия" in mc["health"]["flags"] and len(mc["implants"]) == 2
-    assert login(app, "ahmetova", "surgeon123").get(f"/api/admin/medcard?phone={phone}").status_code == 404
+    # Хирург без связи с пациентом медкарту не видит
+    TestClient(app).post("/api/auth/register", json={"name": "Новый Пациент", "phone": "+77079990011", "password": "secret1"})
+    assert login(app, "ahmetova", "surgeon123").get("/api/admin/medcard?phone=%2B77079990011").status_code == 404
     assert login(app, "admin", "admin123").get(f"/api/admin/medcard?phone={phone}").status_code == 200
     assert TestClient(app).get(f"/api/admin/medcard?phone={phone}").status_code == 401
 

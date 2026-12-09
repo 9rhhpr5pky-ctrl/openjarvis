@@ -8,7 +8,7 @@
     const err = form.querySelector("[data-error]"); err.textContent = "";
     const btn = form.querySelector("[type=submit]"); btn.disabled = true;
     try { await api(path, { method: "POST", body }); const next = new URLSearchParams(location.search).get("next");
-      location.href = `/${LANG}/${next === "consultation" ? "consultation" : "cabinet"}`; }
+      location.href = `/${LANG}/${next && /^(consultation|cabinet)(\?[\w=&-]*)?$/.test(next) ? next : "cabinet"}`; }
     catch (e) { err.textContent = errorText(e); btn.disabled = false; }
   }
   forms.login.onsubmit = e => { e.preventDefault(); const f = e.target;

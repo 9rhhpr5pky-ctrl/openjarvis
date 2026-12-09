@@ -16,7 +16,7 @@ from pathlib import Path
 from fastapi import APIRouter, File, HTTPException, Request, UploadFile
 from pydantic import BaseModel, Field
 
-from .. import booking
+from .. import booking, notify, video
 from ..auth import hash_password, normalize_phone, require_user
 from ..i18n import pick
 from ..plans import PLANS, limit, plan_of
@@ -63,7 +63,8 @@ def appt_out(a: dict, lang: str = "ru") -> dict:
             "time": a["time"], "name": a["name"], "phone": a["phone"], "comment": a["comment"],
             "staff_note": a.get("staff_note", ""), "status": a["status"], "source": a["source"],
             "lang": a["lang"], "has_account": a["client_id"] is not None, "created_at": a["created_at"],
-            "doctor": pick(a, "doctor_name", lang), "service": pick(a, "service_name", lang)}
+            "doctor": pick(a, "doctor_name", lang), "service": pick(a, "service_name", lang),
+            "video_url": video.url(a)}
 
 
 # --- Профиль и сводка ----------------------------------------------------------
@@ -567,6 +568,7 @@ SETTING_KEYS = {
     "brand_ru": 80, "brand_kk": 80, "tagline_ru": 150, "tagline_kk": 150, "hero_ru": 200, "hero_kk": 200,
     "about_ru": 2000, "about_kk": 2000, "address_ru": 200, "address_kk": 200, "hours_ru": 120, "hours_kk": 120,
     "phone": 40, "whatsapp": 20, "instagram": 60, "email": 100, "map_query": 200,
+    "telegram_chat_id": 40,
 }
 NUMERIC_KEYS = {"booking_days_ahead": (1, 365), "min_lead_minutes": (0, 7 * 24 * 60), "max_active_per_phone": (1, 20)}
 
@@ -576,6 +578,7 @@ def get_settings(request: Request):
     t, _ = staff(request, admin_only=True)
     s = t["settings"]
     return {"settings": {k: s.get(k, "") for k in SETTING_KEYS} | {k: s.get(k, 0) for k in NUMERIC_KEYS},
+            "telegram_token": bool(notify.bot_token()),
             "plan": t["plan"],
             "plans": [{"code": c, "name": p["name_ru"], "price_kzt": p["price_kzt"], "features": sorted(p["features"]),
                        "limits": p["limits"]} for c, p in PLANS.items()]}

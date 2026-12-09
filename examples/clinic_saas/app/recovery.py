@@ -199,6 +199,11 @@ def add_checkin(db, tenant: dict, recovery: dict, *, pain: int, swelling: int, t
         name = consult.write_files(tenant, full, thumb)
         db.run("INSERT INTO recovery_photos(tenant_id, recovery_id, checkin_id, file, width, height, angle) "
                "VALUES (?,?,?,?,?,?,?)", tenant["id"], recovery["id"], cid, name, w, h, angle)
+    if alert:
+        from . import notify
+        who = db.one("SELECT u.name, u.login FROM recoveries r JOIN users u ON u.id = r.client_id WHERE r.id = ?", recovery["id"])
+        notify.send(tenant, ("🚨 СРОЧНО" if EMERGENCY & set(flags) else "⚠️ Тревожная отметка") +
+                    f" в дневнике восстановления: {who['name']}, {who['login']}. Откройте панель → Восстановление.")
     return {"id": cid, "alert": alert, "emergency": bool(EMERGENCY & set(flags))}
 
 

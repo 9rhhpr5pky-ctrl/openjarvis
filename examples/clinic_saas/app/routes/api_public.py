@@ -5,7 +5,7 @@ from __future__ import annotations
 from fastapi import APIRouter, HTTPException, Request, Response
 from pydantic import BaseModel, Field
 
-from .. import booking
+from .. import booking, video
 from ..auth import (RateLimiter, client_ip, create_session, current_user, destroy_session,
                     hash_password, normalize_phone, require_user, set_session_cookie,
                     verify_password, SESSION_COOKIE)
@@ -92,6 +92,7 @@ class BookingIn(BaseModel):
     consent: bool = False
     lang: str = "ru"
     password: str | None = Field(None, max_length=128)  # создать кабинет вместе с записью
+    video: bool = False  # консультация по видео (для пациентов из других городов)
 
 
 @router.post("/appointments")
@@ -123,7 +124,8 @@ def api_book(request: Request, response: Response, body: BookingIn):
                      t["id"], phone, body.name.strip(), hash_password(body.password), body.lang)
         db.run("UPDATE appointments SET client_id = ? WHERE id = ?", uid, appt["id"])
         set_session_cookie(response, create_session(db, uid))
-    return {"id": appt["id"], "date": appt["date"], "time": appt["time"],
+    video_url = video.set_video(db, t, appt["id"], True) if body.video else None
+    return {"id": appt["id"], "video_url": video_url, "date": appt["date"], "time": appt["time"],
             "doctor": pick(appt, "doctor_name", body.lang), "service": pick(appt, "service_name", body.lang)}
 
 
@@ -200,7 +202,8 @@ def api_my_appointments(request: Request, lang: str = "ru"):
     today = booking.now_local(t).date().isoformat()
     return [{"id": a["id"], "date": a["date"], "time": a["time"], "status": a["status"],
              "doctor": pick(a, "doctor_name", lang), "service": pick(a, "service_name", lang),
-             "upcoming": a["date"] >= today and a["status"] == "booked"} for a in rows]
+             "upcoming": a["date"] >= today and a["status"] == "booked",
+             "video_url": video.url(a) if a["date"] >= today and a["status"] == "booked" else None} for a in rows]
 
 
 @router.post("/me/appointments/{appt_id}/cancel")

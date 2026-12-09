@@ -8,7 +8,6 @@ from __future__ import annotations
 
 import json
 import random
-import secrets
 from datetime import timedelta
 
 from .auth import hash_password
@@ -164,6 +163,7 @@ def seed_demo(db, slug: str = "marhatovna", plan: str = "pro") -> int:
     seed_consultations(db, {"id": tid, "slug": slug}, doctor_ids, service_ids)
     seed_recoveries(db, {"id": tid, "slug": slug, "settings": SETTINGS}, doctor_ids, service_ids)
     seed_documents(db, {"id": tid, "slug": slug, "name": SETTINGS["brand_ru"], "settings": SETTINGS}, doctor_ids, service_ids)
+    seed_waitlist_video(db, {"id": tid, "slug": slug, "name": SETTINGS["brand_ru"], "settings": SETTINGS}, doctor_ids, service_ids)
     return tid
 
 
@@ -202,7 +202,7 @@ def seed_consultations(db, tenant: dict, doctor_ids: list[int], service_ids: lis
                              "анестезией. Окончательно скажу после очного осмотра: приглашаю на консультацию, "
                              "возьмите с собой результаты анализов, если есть.")
     other = db.run("INSERT INTO users(tenant_id, role, login, name, password_hash) VALUES (?, 'client', ?, ?, ?)",
-                   tenant["id"], "+77020000000", "Мадина (демо)", hash_password(secrets.token_hex(8)))
+                   tenant["id"], "+77020000000", "Мадина (демо)", hash_password("client123"))
     consult.create(db, tenant, client=db.one("SELECT * FROM users WHERE id = ?", other), name="Мадина (демо)",
                    phone="+77020000000", description="Хочу убрать второй подбородок. Какая операция подойдёт "
                    "и сколько длится восстановление?", service_id=None, doctor_id=None, lang="ru",
@@ -307,3 +307,27 @@ def seed_documents(db, tenant: dict, doctor_ids: list[int], service_ids: list[in
 
     add(service_ids[1], doctor_ids[2], staff["kim"], est_status="accepted", con_signed=True, ago=8)
     add(service_ids[4], doctor_ids[0], staff["ahmetova"], est_status="sent", con_signed=False, ago=1)
+
+
+def seed_waitlist_video(db, tenant: dict, doctor_ids: list[int], service_ids: list[int]) -> None:
+    """Демо: Мадина ждёт окно к Ахметовой; у Айгерим — видеоконсультация (она живёт не в Алматы)."""
+    from . import booking, video, waitlist
+    waitlist.ensure_schema(db)
+    video.ensure_schema(db)
+    today = booking.now_local(tenant).date()
+    madina = db.one("SELECT id FROM users WHERE tenant_id = ? AND login = '+77020000000'", tenant["id"])["id"]
+    db.run("INSERT INTO waitlist(tenant_id, client_id, doctor_id, service_id, date_from, date_to, note) VALUES (?,?,?,?,?,?,?)",
+           tenant["id"], madina, doctor_ids[0], service_ids[0], today.isoformat(), (today + timedelta(days=14)).isoformat(),
+           "Лучше после 15:00")
+    aigerim = db.one("SELECT * FROM users WHERE tenant_id = ? AND login = '+77010000000'", tenant["id"])
+    doc = booking.get_doctor(db, tenant, doctor_ids[0])
+    for k in range(2, 12):
+        day = (today + timedelta(days=k)).isoformat()
+        free = [x["time"] for x in booking.day_slots(db, tenant, doc, day, for_staff=True) if x["status"] == "free"]
+        if free:
+            a = booking.create_appointment(db, tenant, doctor_id=doc["id"], service_id=service_ids[0], day=day,
+                                           time_=free[-1], name=aigerim["name"], phone=aigerim["login"],
+                                           client_id=aigerim["id"], source="admin", for_staff=True,
+                                           comment="Живу в Шымкенте — удобнее по видео")
+            video.set_video(db, tenant, a["id"], True)
+            break

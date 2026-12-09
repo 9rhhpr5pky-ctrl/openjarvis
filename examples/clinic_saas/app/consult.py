@@ -93,6 +93,7 @@ def ensure_schema(db) -> None:
     from .db import add_column
     db.conn.executescript(SCHEMA)
     add_column(db, "consult_photos", "angle", "TEXT NOT NULL DEFAULT ''")
+    add_column(db, "consult_photos", "quality", "TEXT NOT NULL DEFAULT ''")
 
 
 def clean_angles(angles: list[str] | None, n: int) -> list[str]:
@@ -159,6 +160,30 @@ def process_image(data: bytes) -> tuple[bytes, bytes, int, int]:
     return jpeg(img, 86), jpeg(thumb, 80), img.width, img.height
 
 
+# Пороги проверки качества (подобраны так, чтобы ругаться только на явный брак).
+DARK, BRIGHT, BLUR, SMALL = 50, 220, 12.0, 700
+QUALITY_ISSUES = ("dark", "bright", "blurry", "small")
+
+
+def quality(jpeg: bytes) -> list[str]:
+    """Быстрая проверка без AI: темно, пересвет, смаз, маленькое разрешение."""
+    from PIL import ImageFilter, ImageStat
+    img = Image.open(io.BytesIO(jpeg)).convert("L")
+    issues = []
+    if min(img.size) < SMALL:
+        issues.append("small")
+    img.thumbnail((256, 256))
+    mean = ImageStat.Stat(img).mean[0]
+    if mean < DARK:
+        issues.append("dark")
+    elif mean > BRIGHT:
+        issues.append("bright")
+    lap = img.filter(ImageFilter.Kernel((3, 3), (0, 1, 0, 1, -4, 1, 0, 1, 0), scale=1, offset=128))
+    if ImageStat.Stat(lap).var[0] < BLUR and "dark" not in issues:
+        issues.append("blurry")
+    return issues
+
+
 def read_photo(tenant: dict, photo: dict, thumb: bool = False) -> bytes:
     name = photo["file"]
     suffix, kind = (".t.bin", b":thumb") if thumb else (".bin", b":full")
@@ -215,6 +240,8 @@ def create(db, tenant: dict, *, client: dict, name: str, phone: str, description
     except Exception:
         remove(db, tenant, cid)
         raise
+    from . import notify
+    notify.send(tenant, f"📷 Новая фото-консультация: {name.strip()}, {phone} ({len(processed)} фото). Ответьте в панели.")
     return cid
 
 
@@ -230,8 +257,8 @@ def write_files(tenant: dict, full: bytes, thumb: bytes) -> str:
 
 def _store(db, tenant, cid, full, thumb, w, h, angle: str = "") -> int:
     name = write_files(tenant, full, thumb)
-    return db.run("INSERT INTO consult_photos(tenant_id, consultation_id, file, width, height, angle) VALUES (?,?,?,?,?,?)",
-                  tenant["id"], cid, name, w, h, angle)
+    return db.run("INSERT INTO consult_photos(tenant_id, consultation_id, file, width, height, angle, quality) "
+                  "VALUES (?,?,?,?,?,?,?)", tenant["id"], cid, name, w, h, angle, ",".join(quality(full)))
 
 
 def get(db, tenant: dict, cid: int) -> dict | None:

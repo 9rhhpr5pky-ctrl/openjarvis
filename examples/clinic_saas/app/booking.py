@@ -169,7 +169,13 @@ def create_appointment(db, tenant: dict, *, doctor_id: int, service_id: int | No
                  (comment or "")[:1000], source, lang)).lastrowid
     except sqlite3.IntegrityError:
         raise BookingError("slot_taken", "Это время только что заняли, выберите другое") from None
-    return get_appointment(db, tenant, appt_id)
+    appt = get_appointment(db, tenant, appt_id)
+    if source != "admin":
+        from . import notify
+        src = {"online": "сайт", "assistant": "AI-ассистент", "waitlist": "лист ожидания"}.get(source, source)
+        notify.send(tenant, f"🗓 Новая запись ({src}): {name}, {phone}\n{appt['doctor_name_ru']} — "
+                            f"{day} {time_}" + (f"\n{appt['service_name_ru']}" if appt["service_name_ru"] else ""))
+    return appt
 
 
 def get_appointment(db, tenant: dict, appt_id: int) -> dict | None:
@@ -188,7 +194,15 @@ def cancel_appointment(db, tenant: dict, appt_id: int, *, client_id: int | None 
     if appt["status"] != "booked":
         raise BookingError("not_active", "Запись уже не активна")
     db.run("UPDATE appointments SET status = 'cancelled', updated_at = datetime('now') WHERE id = ?", appt_id)
+    _freed(db, tenant, appt)
     return get_appointment(db, tenant, appt_id)
+
+
+def _freed(db, tenant: dict, appt: dict) -> None:
+    """Слот освободился — предложить его листу ожидания."""
+    from . import waitlist
+    if appt["date"] >= now_local(tenant).date().isoformat():
+        waitlist.slot_freed(db, tenant, appt["doctor_id"], appt["date"], appt["time"])
 
 
 # --- Операции панели клиники -------------------------------------------------
@@ -209,6 +223,8 @@ def set_status(db, tenant: dict, appt_id: int, status: str) -> dict:
         if busy:
             raise BookingError("slot_taken", "Это время уже занято другой записью")
     db.run("UPDATE appointments SET status = ?, updated_at = datetime('now') WHERE id = ?", status, appt_id)
+    if status == "cancelled" and appt["status"] == "booked":
+        _freed(db, tenant, appt)
     return get_appointment(db, tenant, appt_id)
 
 
@@ -227,6 +243,7 @@ def reschedule(db, tenant: dict, appt_id: int, *, day: str, time_: str, doctor_i
                doctor["id"], day, time_, appt_id)
     except sqlite3.IntegrityError:
         raise BookingError("slot_taken", "Это время только что заняли") from None
+    _freed(db, tenant, appt)
     return get_appointment(db, tenant, appt_id)
 
 

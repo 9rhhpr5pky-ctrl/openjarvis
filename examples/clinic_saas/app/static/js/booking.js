@@ -96,6 +96,7 @@
       <div class="days">${grid}</div>
       <div class="legend"><span><i class="l-free"></i>${esc(T.legend_free)}</span><span><i class="l-booked"></i>${esc(T.legend_booked)}</span></div>
       <div id="times"></div>
+      <p class="wl-hint">${esc(T.wl_hint)} <a href="/${LANG}/cabinet?wait=${st.doctor.id}-${st.service ? st.service.id : ""}#waitlist">${esc(T.wl_join)} →</a></p>
       <div class="actions"><button class="btn-link" data-back>← ${esc(T.back)}</button>
         <button class="btn btn-primary" id="next" ${st.time ? "" : "disabled"}>${esc(T.step_contacts)} →</button></div>`;
     panel.querySelectorAll("[data-nav]").forEach(b => b.onclick = () => {
@@ -141,6 +142,7 @@
         <div class="field"><label>${esc(T.comment)}</label><textarea name="comment" rows="3" maxlength="1000"></textarea></div>
         ${me ? "" : `<label class="check"><input type="checkbox" name="create"> ${esc(T.create_account)}</label>
         <div class="field" id="pw" hidden><label>${esc(T.password)}</label><input name="password" type="password" autocomplete="new-password" minlength="6" placeholder="${esc(T.password_hint)}"></div>`}
+        ${/консульт|кеңес/i.test(st.service.name) ? `<label class="check"><input type="checkbox" name="video"> ${esc(T.video_option)}</label>` : ""}
         <label class="check"><input type="checkbox" name="consent" required> ${esc(T.consent)}</label>
         <div class="error" id="err"></div>
         <div class="actions"><button type="button" class="btn-link" data-back>← ${esc(T.back)}</button>
@@ -158,11 +160,11 @@
       if (f.create && f.create.checked && f.password.value.length < 6) { err.textContent = T.err_password; return f.password.focus(); }
       const btn = f.querySelector("[type=submit]"); btn.disabled = true;
       try {
-        await api("/api/appointments", { method: "POST", body: {
+        const res = await api("/api/appointments", { method: "POST", body: {
           service_id: st.service.id, doctor_id: st.doctor.id, date: st.date, time: st.time,
           name: f.name.value, phone: f.phone.value, comment: f.comment.value, consent: true, lang: LANG,
-          password: f.create && f.create.checked ? f.password.value : null } });
-        renderSuccess(!!me || (f.create && f.create.checked));
+          password: f.create && f.create.checked ? f.password.value : null, video: !!(f.video && f.video.checked) } });
+        renderSuccess(!!me || (f.create && f.create.checked), res.video_url);
       } catch (ex) {
         err.textContent = errorText(ex); btn.disabled = false;
         if (ex.code === "slot_taken") { st.time = null; setTimeout(() => setStep(3), 1500); }
@@ -170,11 +172,12 @@
     };
   }
 
-  function renderSuccess(hasCabinet) {
+  function renderSuccess(hasCabinet, videoUrl) {
     document.querySelectorAll("#steps li").forEach(li => li.className = "done");
     panel.innerHTML = `<div class="success"><div class="check-icon">✓</div><h2>${esc(T.booking_ok_title)}</h2>
       <p><b>${esc(st.service.name)}</b><br>${esc(st.doctor.name)}<br>${esc(humanDate(st.date))}, ${st.time}</p>
       <p class="muted">${esc(T.booking_ok_text)}</p>
+      ${videoUrl ? `<p class="video-note">🎥 ${esc(T.video_ok)}<br><a href="${esc(videoUrl)}" target="_blank" rel="noopener">${esc(videoUrl)}</a></p>` : ""}
       <div class="actions" style="justify-content:center">
         ${hasCabinet ? `<a class="btn btn-primary" href="/${LANG}/cabinet">${esc(T.to_cabinet)}</a>` : ""}
         <a class="btn btn-ghost" href="/${LANG}/booking">${esc(T.book_more)}</a></div></div>`;

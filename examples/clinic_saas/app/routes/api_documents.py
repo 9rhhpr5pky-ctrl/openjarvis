@@ -7,7 +7,7 @@ import json
 from fastapi import APIRouter, HTTPException, Request
 from pydantic import BaseModel, Field
 
-from .. import consult, documents
+from .. import consult, documents, notify
 from ..auth import RateLimiter, client_ip, require_user, verify_password
 from ..plans import has_feature
 from ..tenancy import current_tenant
@@ -251,6 +251,8 @@ def my_estimate_decision(request: Request, eid: int, body: DecisionIn):
         raise HTTPException(409, {"code": "locked", "message": "Смета уже принята"})
     db.run("UPDATE estimates SET status = ?, client_comment = ?, decided_at = datetime('now') WHERE id = ?",
            "accepted" if body.accept else "declined", body.comment.strip(), eid)
+    notify.send(t, (f"✅ {u['name']} принял(а) смету «{r['title']}» на {r['total']:,} ₸".replace(",", " ") if body.accept
+                    else f"❓ {u['name']} задал(а) вопрос по смете «{r['title']}»: {body.comment.strip()[:300]}"))
     return {"ok": True}
 
 
@@ -280,4 +282,5 @@ def my_consent_sign(request: Request, cid: int, body: SignIn):
     db.run("UPDATE consents SET status = 'signed', signed_at = datetime('now'), signed_name = ?, signed_ip = ?, "
            "signed_ua = ? WHERE id = ? AND status = 'pending'", " ".join(body.full_name.split()), client_ip(request),
            (request.headers.get("user-agent") or "")[:300], cid)
+    notify.send(t, f"✍️ {u['name']} подписал(а) согласие «{r['title']}»")
     return {"ok": True}

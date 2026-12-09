@@ -49,6 +49,26 @@
       dc_legal: "Шаблон — пример. Утвердите текст со своим юристом. Подпись: ФИО + пароль кабинета; подписание через SMS/eGov можно подключить позже.",
       dc_st_draft: "Черновик", dc_st_sent: "Ждёт решения", dc_st_accepted: "Принята", dc_st_declined: "Есть вопрос", dc_st_pending: "Ждёт подписи", dc_st_signed: "Подписано",
       f_recovery: "Дневник восстановления", f_documents: "Сметы и согласия",
+      nav_waitlist: "Лист ожидания", wl_hint: "Пациенты ждут окно. Когда запись отменяют или переносят, свободное время автоматически предлагается им в личном кабинете — кто первый нажал, тот записан.",
+      wl_period: "Период", wl_offers: "Предложено", wl_any: "Любая услуга", wl_any_doctor: "Любой врач", wl_booked: "Записан(а)", wl_none: "пока нет окон",
+      wl_empty: "Сейчас никто не ждёт", wl_del_confirm: "Убрать пациента из листа ожидания?", src_waitlist: "лист ожидания",
+      video: "Видео", video_open: "Открыть комнату", video_send: "Отправить в WhatsApp", video_on: "Сделать видеоконсультацией", video_off: "Убрать видео",
+      video_wa: "Здравствуйте! Ссылка на видеоконсультацию:",
+      sum_btn: "Сводка для хирурга", sum_title: "Сводка заявки", sum_ai: "AI", sum_basic: "по шаблону",
+      sum_note: "Сводка только собирает сказанное пациентом и данные анкеты — без диагнозов. Фото во внешний AI не отправляются.",
+      q_dark: "темно", q_bright: "пересвет", q_blurry: "нечётко", q_small: "маленькое",
+      nav_reports: "Отчёты", rep_days: "дн.", rep_send_tg: "Недельный отчёт в Telegram", rep_sent: "Отчёт отправлен в Telegram",
+      rep_bookings: "записей", rep_done: "приёмов прошло", rep_h: "ч", rep_reply: "среднее время ответа на фото-консультацию",
+      rep_accepted_sum: "сумма принятых смет", rep_funnel: "Воронка: от заявки до операции", rep_sources: "Откуда записи",
+      rep_f_consult: "Фото-консультации", rep_f_consult_answered: "Отвечено", rep_f_consult_booked: "Записались после",
+      rep_f_estimate_sent: "Сметы отправлены", rep_f_estimate_accepted: "Сметы приняты", rep_f_consent_signed: "Согласия подписаны",
+      rep_f_surgeries: "Операции", rep_funnel_note: "Видно, на каком шаге теряются пациенты.",
+      rep_cancelled: "отменено", rep_no_show: "не пришли", rep_waitlist: "лист ожидания: ждали / записались",
+      rep_surgeons: "Хирурги", rep_visits: "Приёмы", rep_surg: "Операции", rep_answers: "Ответы", rep_alerts: "Тревоги",
+      rep_rating: "Оценка результата", rep_rating_note: "Оценка — средняя оценка пациентов через 1, 3 и 6 месяцев после операции (за всё время).",
+      tg_help: "Уведомления о новых записях, консультациях, тревожных отметках, сметах и подписях — и отчёт каждый понедельник в 9:00. Добавьте бота клиники в чат, узнайте ID чата и вставьте сюда.",
+      tg_no_token: "На сервере не задан TELEGRAM_BOT_TOKEN — добавьте его в Render → Environment.", tg_chat: "ID чата Telegram",
+      tg_test: "Сохранить и проверить", tg_ok: "Тестовое сообщение отправлено",
       f_photo_consult: "Фото-консультации", f_ai_assistant: "AI-ассистент", f_custom_domain: "Свой домен",
       f_analytics: "Аналитика", f_api_access: "API",
       c_all: "Все", c_new: "Ждут ответа", c_answered: "Отвечено", c_closed: "Завершены",
@@ -132,6 +152,26 @@
       dc_legal: "Үлгі — мысал. Мәтінді заңгеріңізбен бекітіңіз. Қолтаңба: АЖТ + кабинет құпиясөзі; SMS/eGov арқылы қол қоюды кейін қосуға болады.",
       dc_st_draft: "Жоба", dc_st_sent: "Шешім күтуде", dc_st_accepted: "Қабылданды", dc_st_declined: "Сұрақ бар", dc_st_pending: "Қол күтуде", dc_st_signed: "Қол қойылды",
       f_recovery: "Қалпына келу күнделігі", f_documents: "Сметалар мен келісімдер",
+      nav_waitlist: "Күту тізімі", wl_hint: "Пациенттер бос уақытты күтуде. Жазылу болдырмаса не ауыстырылса, бос уақыт оларға кабинетте автоматты ұсынылады — кім бірінші басса, сол жазылады.",
+      wl_period: "Кезең", wl_offers: "Ұсынылды", wl_any: "Кез келген қызмет", wl_any_doctor: "Кез келген дәрігер", wl_booked: "Жазылды", wl_none: "әзірге бос уақыт жоқ",
+      wl_empty: "Қазір ешкім күтпейді", wl_del_confirm: "Пациентті күту тізімінен шығару керек пе?", src_waitlist: "күту тізімі",
+      video: "Бейне", video_open: "Бөлмені ашу", video_send: "WhatsApp-қа жіберу", video_on: "Бейнекеңес ету", video_off: "Бейнені алып тастау",
+      video_wa: "Сәлеметсіз бе! Бейнекеңес сілтемесі:",
+      sum_btn: "Хирургке арналған қорытынды", sum_title: "Өтінім қорытындысы", sum_ai: "AI", sum_basic: "үлгі бойынша",
+      sum_note: "Қорытынды тек пациент айтқанын және сауалнама деректерін жинайды — диагнозсыз. Фото сыртқы AI-ға жіберілмейді.",
+      q_dark: "қараңғы", q_bright: "тым жарық", q_blurry: "анық емес", q_small: "кішкентай",
+      nav_reports: "Есептер", rep_days: "күн", rep_send_tg: "Апталық есеп Telegram-ға", rep_sent: "Есеп Telegram-ға жіберілді",
+      rep_bookings: "жазылу", rep_done: "қабылдау өтті", rep_h: "сағ", rep_reply: "фото-кеңеске орташа жауап уақыты",
+      rep_accepted_sum: "қабылданған сметалар сомасы", rep_funnel: "Воронка: өтінімнен отаға дейін", rep_sources: "Жазылу көздері",
+      rep_f_consult: "Фото-кеңестер", rep_f_consult_answered: "Жауап берілді", rep_f_consult_booked: "Кейін жазылды",
+      rep_f_estimate_sent: "Сметалар жіберілді", rep_f_estimate_accepted: "Сметалар қабылданды", rep_f_consent_signed: "Келісімге қол қойылды",
+      rep_f_surgeries: "Оталар", rep_funnel_note: "Пациенттер қай қадамда жоғалатыны көрінеді.",
+      rep_cancelled: "бас тартылды", rep_no_show: "келмеді", rep_waitlist: "күту тізімі: күтті / жазылды",
+      rep_surgeons: "Хирургтер", rep_visits: "Қабылдау", rep_surg: "Оталар", rep_answers: "Жауаптар", rep_alerts: "Дабылдар",
+      rep_rating: "Нәтиже бағасы", rep_rating_note: "Баға — отадан 1, 3 және 6 айдан кейінгі пациенттердің орташа бағасы (барлық уақыт).",
+      tg_help: "Жаңа жазылулар, кеңестер, дабыл белгілері, сметалар мен қолтаңбалар туралы хабарламалар — және әр дүйсенбі 9:00-де есеп. Клиника ботын чатқа қосып, чат ID-ін осында қойыңыз.",
+      tg_no_token: "Серверде TELEGRAM_BOT_TOKEN берілмеген — оны Render → Environment-ке қосыңыз.", tg_chat: "Telegram чат ID",
+      tg_test: "Сақтау және тексеру", tg_ok: "Тексеру хабарламасы жіберілді",
       f_photo_consult: "Фото-кеңестер", f_ai_assistant: "AI-көмекші", f_custom_domain: "Жеке домен",
       f_analytics: "Аналитика", f_api_access: "API",
       c_all: "Барлығы", c_new: "Жауап күтуде", c_answered: "Жауап берілді", c_closed: "Аяқталған",
@@ -230,8 +270,8 @@
   const svcName = s => (lang === "kk" && s.name_kk) || s.name_ru;
 
   const NAV = [
-    ["schedule", "◷", false], ["clients", "☺", false], ["consult", "◩", false], ["recovery", "♡", false], ["implants", "◎", false], ["docs", "▤", false],
-    ["services", "₸", true], ["doctors", "✚", true], ["users", "⚿", true], ["settings", "⚙", true],
+    ["schedule", "◷", false], ["waitlist", "⧗", false], ["clients", "☺", false], ["consult", "◩", false], ["recovery", "♡", false], ["implants", "◎", false], ["docs", "▤", false],
+    ["reports", "▥", true], ["services", "₸", true], ["doctors", "✚", true], ["users", "⚿", true], ["settings", "⚙", true],
   ];
 
   function renderChrome() {
@@ -315,7 +355,7 @@
         const a = s.appointment;
         const ex = s.extra ? `<span class="extra">${esc(t("extra"))}</span>` : "";
         if (a) html += `<button class="s booked" data-appt="${a.id}"><span class="tm">${s.time}</span>
-            <span style="min-width:0"><div class="who">${esc(a.name)}${ex}</div><div class="what">${esc(a.service || "")} · ${esc(fmtPhone(a.phone))}</div></span></button>`;
+            <span style="min-width:0"><div class="who">${a.video_url ? "🎥 " : ""}${esc(a.name)}${ex}</div><div class="what">${esc(a.service || "")} · ${esc(fmtPhone(a.phone))}</div></span></button>`;
         else html += `<button class="s ${s.status}" data-slot="${s.time}" data-doc="${col.doctor.id}" data-st="${s.status}" data-extra="${s.extra ? 1 : ""}">
             <span class="tm">${s.time}</span><span>${esc(t(s.status))}${s.reason ? " · " + esc(s.reason) : ""}${ex}</span></button>`;
       }
@@ -421,7 +461,10 @@
           <a href="https://wa.me/${esc(a.phone.replace("+", ""))}" target="_blank" rel="noopener">WhatsApp</a></dd>
         <dt>${esc(t("status"))}</dt><dd>${badge(a.status)} <span class="badge src">${esc(t("src_" + a.source))}</span>
           <span class="badge">${esc(a.has_account ? t("account") : t("no_account"))}</span></dd>
-        ${a.comment ? `<dt>${esc(t("comment"))}</dt><dd>${esc(a.comment)}</dd>` : ""}</dl>
+        ${a.comment ? `<dt>${esc(t("comment"))}</dt><dd>${esc(a.comment)}</dd>` : ""}
+        <dt>${esc(t("video"))}</dt><dd>${a.video_url ? `<a href="${esc(a.video_url)}" target="_blank" rel="noopener">🎥 ${esc(t("video_open"))}</a>
+          · <a href="https://wa.me/${esc(a.phone.replace("+", ""))}?text=${encodeURIComponent(t("video_wa") + " " + a.video_url)}" target="_blank" rel="noopener">${esc(t("video_send"))}</a> · ` : ""}
+          ${a.status === "booked" ? `<button class="btn-link small" data-video="${a.video_url ? 0 : 1}">${esc(t(a.video_url ? "video_off" : "video_on"))}</button>` : (a.video_url ? "" : "—")}</dd></dl>
       <label class="field"><span>${esc(t("staff_note"))}</span><textarea rows="2" data-note>${esc(a.staff_note || "")}</textarea></label>
       <div class="row" style="margin-top:8px"><button class="btn ghost sm" data-save-note>${esc(t("save"))}</button>
         <button class="btn ghost sm" data-hist>${esc(t("history"))}</button></div>
@@ -434,6 +477,11 @@
       await api(`/api/admin/appointments/${a.id}/note`, { method: "POST", body: { staff_note: $("[data-note]", m.el).value } });
       a.staff_note = $("[data-note]", m.el).value; toast(t("saved")); });
     $("[data-hist]", m.el).onclick = () => { m.close(); clientModal(a.phone); };
+    const vb = $("[data-video]", m.el);
+    if (vb) vb.onclick = () => busy(vb, async () => {
+      const na = await api(`/api/admin/appointments/${a.id}/video`, { method: "POST", body: { on: vb.dataset.video === "1" } });
+      m.close(); apptModal({ ...a, video_url: na.video_url });
+    });
     $$("[data-st]", m.el).forEach(b => b.onclick = () => busy(b, async () => {
       if (b.dataset.st === "cancelled" && !confirm(t("confirm_cancel"))) return;
       await api(`/api/admin/appointments/${a.id}/status`, { method: "POST", body: { status: b.dataset.st } });
@@ -526,7 +574,7 @@
     const docOpts = `<option value="">${esc(t("c_any_doctor"))}</option>` + S.doctors.filter(d => d.active).map(d =>
       `<option value="${d.id}" ${d.id === c.doctor_id ? "selected" : ""}>${esc(docName(d))}</option>`).join("");
     const body = `<div class="c-detail">
-      <div class="c-photos">${c.photos.map(p => `<a href="/api/consult-photos/${p.id}" target="_blank" rel="noopener"><img alt="" src="/api/consult-photos/${p.id}?thumb=1"></a>`).join("")}
+      <div class="c-photos">${c.photos.map(p => `<a href="/api/consult-photos/${p.id}" target="_blank" rel="noopener" class="c-ph"><img alt="" src="/api/consult-photos/${p.id}?thumb=1">${p.quality && p.quality.length ? `<span class="c-q">⚠ ${esc(p.quality.map(q => t("q_" + q)).join(", "))}</span>` : ""}</a>`).join("")}
         <p class="muted small">🔒 ${esc(t("c_secure"))}</p></div>
       <div>
         <dl class="kv"><dt>${esc(t("c_client"))}</dt><dd><b>${esc(c.name)}</b><br><a href="tel:${esc(c.phone)}">${esc(fmtPhone(c.phone))}</a> ·
@@ -535,6 +583,7 @@
           ${c.service ? `<dt>${esc(t("service"))}</dt><dd>${esc(c.service)}</dd>` : ""}
           <dt>${esc(t("c_assign"))}</dt><dd>${isAdmin() ? `<select class="input" data-assign>${docOpts}</select>` : esc(c.doctor || t("c_any_doctor"))}</dd>
           <dt>${esc(t("c_consent"))}</dt><dd>${esc(stamp(c.consent_at))}</dd></dl>
+        <div class="c-sum" data-sumbox><button class="btn ghost sm" data-sum>✦ ${esc(t("sum_btn"))}</button></div>
         <div class="c-thread">${c.messages.map(m => `<div class="c-msg ${m.author}"><div class="who">${esc(m.author_name)} · ${esc(stamp(m.created_at))}</div>${nl2br(m.text)}</div>`).join("")}</div>
         <textarea class="input" rows="4" data-text placeholder="${esc(t("c_reply_ph"))}"></textarea>
         <div class="row" style="margin-top:10px;gap:8px;flex-wrap:wrap">
@@ -553,6 +602,12 @@
       if (!text) return;
       await api(`/api/admin/consultations/${id}/reply`, { method: "POST", body: { text, close } });
       toast(t("saved")); await done();
+    });
+    $("[data-sum]", m.el).onclick = e => busy(e.target, async () => {
+      const r = await api(`/api/admin/consultations/${id}/summary`);
+      $("[data-sumbox]", m.el).innerHTML = `<div class="c-sum-card"><div class="c-sum-head">${esc(t("sum_title"))}
+        <span class="badge">${esc(t(r.mode === "ai" ? "sum_ai" : "sum_basic"))}</span></div>
+        <div class="c-sum-text">${nl2br(r.text)}</div><p class="muted small" style="margin:8px 0 0">${esc(t("sum_note"))}</p></div>`;
     });
     $("[data-send]", m.el).onclick = send(false);
     $("[data-send-close]", m.el).onclick = send(true);
@@ -769,6 +824,59 @@
     $("[data-q]").oninput = () => { clearTimeout(timer); timer = setTimeout(() => load().catch(e => toast(e.message, true)), 250); };
     $("[data-add]").onclick = () => implantForm(null, null, null, load);
     await load();
+  }
+
+  // ---------- Отчёты владельцу ----------
+  async function viewReports() {
+    S.repDays = S.repDays || 30;
+    const r = await api(`/api/admin/reports?days=${S.repDays}`);
+    const max = Math.max(1, ...r.funnel.map(f => f.n));
+    const src = ["online", "assistant", "waitlist", "admin"];
+    $("#view").innerHTML = `<div class="toolbar">${[7, 30, 90].map(d => `<button class="btn ${d === S.repDays ? "" : "ghost"} sm" data-days="${d}">${d} ${esc(t("rep_days"))}</button>`).join("")}
+        <button class="btn ghost sm" data-tg style="margin-left:auto">✈ ${esc(t("rep_send_tg"))}</button></div>
+      <div class="rep-kpis">
+        <div class="rep-kpi"><b>${r.bookings}</b><span>${esc(t("rep_bookings"))}</span></div>
+        <div class="rep-kpi"><b>${r.done}</b><span>${esc(t("rep_done"))}</span></div>
+        <div class="rep-kpi"><b>${r.reply_hours == null ? "—" : r.reply_hours < 1 ? "&lt; 1" : r.reply_hours}${r.reply_hours != null ? ` ${esc(t("rep_h"))}` : ""}</b><span>${esc(t("rep_reply"))}</span></div>
+        <div class="rep-kpi"><b>${fmt(r.accepted_sum)} ₸</b><span>${esc(t("rep_accepted_sum"))}</span></div>
+      </div>
+      <div class="rep-grid">
+        <div class="card"><div class="section-title">${esc(t("rep_funnel"))}</div>
+          ${r.funnel.map(f => `<div class="rep-bar"><span>${esc(t("rep_f_" + f.key))}</span><div><i style="width:${Math.round(f.n / max * 100)}%"></i></div><b>${f.n}</b></div>`).join("")}
+          <p class="muted small">${esc(t("rep_funnel_note"))}</p></div>
+        <div class="card"><div class="section-title">${esc(t("rep_sources"))}</div>
+          ${src.map(k => `<div class="rep-row"><span>${esc(t("src_" + k))}</span><b>${r.by_source[k] || 0}</b></div>`).join("")}
+          <div class="rep-row"><span>${esc(t("rep_cancelled"))}</span><b>${r.cancelled}</b></div>
+          <div class="rep-row"><span>${esc(t("rep_no_show"))}</span><b>${r.no_show}</b></div>
+          <div class="rep-row"><span>${esc(t("rep_waitlist"))}</span><b>${r.waitlist} / ${r.waitlist_booked}</b></div></div>
+      </div>
+      <div class="card" style="margin-top:16px"><div class="section-title">${esc(t("rep_surgeons"))}</div>
+        <table class="table responsive"><thead><tr><th>${esc(t("doctor"))}</th><th>${esc(t("rep_visits"))}</th><th>${esc(t("rep_surg"))}</th>
+          <th>${esc(t("rep_answers"))}</th><th>${esc(t("rep_alerts"))}</th><th>${esc(t("rep_rating"))}</th></tr></thead><tbody>` +
+        r.surgeons.map(s => `<tr><td><b>${esc((lang === "kk" && s.name_kk) || s.name_ru)}</b></td><td>${s.visits_done}</td><td>${s.surgeries}</td>
+          <td>${s.consult_answered}</td><td>${s.alerts}</td><td>${s.rating != null ? `<b>${s.rating}</b>/10 <span class="muted small">(${s.ratings})</span>` : "—"}</td></tr>`).join("") +
+        `</tbody></table><p class="muted small">${esc(t("rep_rating_note"))}</p></div>`;
+    $$("[data-days]").forEach(b => b.onclick = () => { S.repDays = Number(b.dataset.days); show("reports"); });
+    $("[data-tg]").onclick = e => busy(e.target, async () => { await api("/api/admin/reports/send", { method: "POST" }); toast(t("rep_sent")); });
+  }
+
+  // ---------- Лист ожидания ----------
+  async function viewWaitlist() {
+    const rows = await api(`/api/admin/waitlist?lang=${lang}`);
+    const dd = s => short(s);
+    $("#view").innerHTML = `<p class="muted small" style="margin-top:0">${esc(t("wl_hint"))}</p>
+      ${rows.length ? `<table class="table responsive"><thead><tr><th>${esc(t("r_patient"))}</th><th>${esc(t("service"))}</th>
+        <th>${esc(t("wl_period"))}</th><th>${esc(t("wl_offers"))}</th><th></th></tr></thead><tbody>` +
+        rows.map(w => `<tr><td><b>${esc(w.client_name)}</b><br><a class="small" href="tel:${esc(w.client_phone)}">${esc(fmtPhone(w.client_phone))}</a></td>
+          <td>${esc(w.service || t("wl_any"))}<br><span class="muted small">${esc(w.doctor || t("wl_any_doctor"))}</span>${w.note ? `<br><span class="small">💬 ${esc(w.note)}</span>` : ""}</td>
+          <td class="small">${esc(dd(w.date_from))} — ${esc(dd(w.date_to))}</td>
+          <td class="small">${w.status === "booked" ? `<span class="badge booked">${esc(t("wl_booked"))}</span>`
+            : w.offers.length ? w.offers.slice(0, 3).map(o => `${esc(short(o.date))} ${o.time}`).join("<br>") + (w.offers.length > 3 ? ` +${w.offers.length - 3}` : "")
+            : `<span class="muted">${esc(t("wl_none"))}</span>`}</td>
+          <td>${w.status === "active" ? `<button class="icon-btn" data-del="${w.id}" aria-label="remove">×</button>` : ""}</td></tr>`).join("") + `</tbody></table>`
+        : `<p class="muted">${esc(t("wl_empty"))}</p>`}`;
+    $$("[data-del]").forEach(b => b.onclick = () => confirm(t("wl_del_confirm")) &&
+      api(`/api/admin/waitlist/${b.dataset.del}`, { method: "DELETE" }).then(() => show("waitlist")).catch(e => toast(e.message, true)));
   }
 
   // ---------- Сметы и согласия ----------
@@ -1043,7 +1151,7 @@
 
   // ---------- Настройки ----------
   async function viewSettings() {
-    const { settings: s, plan, plans } = await api("/api/admin/settings");
+    const { settings: s, plan, plans, telegram_token: tgToken } = await api("/api/admin/settings");
     const lim = x => x == null ? t("unlimited") : x;
     $("#view").innerHTML = `<form class="stack" data-f>
       <div class="card stack"><div class="section-title">${esc(t("clinic"))} · ${esc(t("texts"))}</div>
@@ -1056,6 +1164,12 @@
           <label class="field"><span>Instagram</span><input name="instagram" value="${esc(s.instagram)}"></label>
           <label class="field"><span>Email</span><input name="email" type="email" value="${esc(s.email)}"></label></div>
         <label class="field"><span>Google Maps</span><input name="map_query" value="${esc(s.map_query)}"></label></div>
+      <div class="card stack"><div class="section-title">Telegram</div>
+        <p class="muted small" style="margin:0">${esc(t("tg_help"))}</p>
+        ${tgToken ? "" : `<p class="small" style="margin:0;color:var(--danger)">${esc(t("tg_no_token"))}</p>`}
+        <div class="row" style="gap:10px;align-items:end;flex-wrap:wrap"><label class="field" style="flex:1;min-width:200px"><span>${esc(t("tg_chat"))}</span>
+          <input name="telegram_chat_id" value="${esc(s.telegram_chat_id)}" placeholder="-1001234567890"></label>
+          <button type="button" class="btn ghost" data-tgtest>${esc(t("tg_test"))}</button></div></div>
       <div class="card stack"><div class="section-title">${esc(t("rules"))}</div>
         <div class="grid3"><label class="field"><span>${esc(t("days_ahead"))}</span><input type="number" name="booking_days_ahead" min="1" max="365" value="${s.booking_days_ahead}"></label>
           <label class="field"><span>${esc(t("lead"))}</span><input type="number" name="min_lead_minutes" min="0" step="30" value="${s.min_lead_minutes}"></label>
@@ -1073,14 +1187,21 @@
       busy(e.submitter || $("[data-f] [type=submit]"), async () => {
         const f = e.target, body = {};
         for (const k of ["brand", "tagline", "hero", "about", "address", "hours"]) for (const l of ["ru", "kk"]) body[`${k}_${l}`] = f[`${k}_${l}`].value;
-        for (const k of ["phone", "whatsapp", "instagram", "email", "map_query", "booking_days_ahead", "min_lead_minutes", "max_active_per_phone"]) body[k] = f[k].value;
+        for (const k of ["phone", "whatsapp", "instagram", "email", "map_query", "telegram_chat_id", "booking_days_ahead", "min_lead_minutes", "max_active_per_phone"]) body[k] = f[k].value;
         try { await api("/api/admin/settings", { method: "PUT", body }); } catch (ex) { $("[data-err]").textContent = ex.message; return; }
         $("[data-err]").textContent = ""; toast(t("saved"));
       });
     };
+    $("[data-tgtest]").onclick = e => busy(e.target, async () => {
+      const f = $("[data-f]");
+      const body = { telegram_chat_id: f.telegram_chat_id.value };
+      await api("/api/admin/settings", { method: "PUT", body });
+      await api("/api/admin/telegram/test", { method: "POST" });
+      toast(t("tg_ok"));
+    });
   }
 
-  const VIEWS = { schedule: viewSchedule, clients: viewClients, consult: viewConsult, recovery: viewRecovery, implants: viewImplants, docs: viewDocs, services: viewServices,
+  const VIEWS = { schedule: viewSchedule, waitlist: viewWaitlist, reports: viewReports, clients: viewClients, consult: viewConsult, recovery: viewRecovery, implants: viewImplants, docs: viewDocs, services: viewServices,
                   doctors: viewDoctors, users: viewUsers, settings: viewSettings };
 
   // ---------- Вход ----------

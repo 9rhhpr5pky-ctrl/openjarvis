@@ -5,7 +5,7 @@ from __future__ import annotations
 from fastapi import APIRouter, File, Form, HTTPException, Request, Response, UploadFile
 from pydantic import BaseModel, Field
 
-from .. import consult
+from .. import consult, summary
 from ..auth import (RateLimiter, client_ip, create_session, current_user, hash_password,
                     normalize_phone, require_user, set_session_cookie)
 from ..i18n import pick
@@ -15,6 +15,8 @@ from ..tenancy import current_tenant
 router = APIRouter(prefix="/api")
 create_limiter = RateLimiter(limit=5, window=3600)
 message_limiter = RateLimiter(limit=30, window=600)
+check_limiter = RateLimiter(limit=60, window=600)
+summary_limiter = RateLimiter(limit=30, window=600)
 
 ERR_STATUS = {"too_many": 429, "closed": 409}
 
@@ -47,7 +49,8 @@ def consultation_out(db, c: dict, lang: str, staff: bool = False) -> dict:
         "id": c["id"], "status": c["status"], "created_at": c["created_at"], "updated_at": c["updated_at"],
         "service_id": c["service_id"], "service": pick(c, "service_name", lang) if c["service_id"] else "",
         "doctor_id": c["doctor_id"], "doctor": pick(c, "doctor_name", lang) if c["doctor_id"] else "",
-        "photos": [{"id": p["id"], "width": p["width"], "height": p["height"], "angle": p["angle"]}
+        "photos": [{"id": p["id"], "width": p["width"], "height": p["height"], "angle": p["angle"],
+                    "quality": [q for q in p["quality"].split(",") if q]}
                    for p in consult.photos(db, c["id"])],
         "messages": consult.messages(db, c["id"]),
     }
@@ -227,6 +230,30 @@ def staff_detail(request: Request, cid: int, lang: str = "ru"):
     out["log"] = db.all("SELECT user_name, action, at FROM consult_audit WHERE consultation_id = ? AND tenant_id = ? "
                         "ORDER BY id DESC LIMIT 30", cid, t["id"])
     return out
+
+
+@router.get("/admin/consultations/{cid}/summary")
+def staff_summary(request: Request, cid: int):
+    t, u = _staff(request)
+    db = request.app.state.db
+    c = _staff_get(db, t, u, cid)
+    summary_limiter.check(f"{t['id']}:{u['id']}")
+    return summary.make(db, t, c, request.app.state.ai_client)
+
+
+@router.post("/photo-check")
+async def photo_check(request: Request, photo: UploadFile = File(...)):
+    """Проверка фото до отправки: пациент сразу видит, если снимок тёмный или смазан."""
+    t = _tenant(request)
+    check_limiter.check(f"{t['id']}:{client_ip(request)}")
+    raw = await photo.read(consult.MAX_UPLOAD + 1)
+    if len(raw) > consult.MAX_UPLOAD:
+        raise HTTPException(413, {"code": "too_big", "message": "Файл слишком большой"})
+    try:
+        full, *_ = consult.process_image(raw)
+    except consult.ConsultError as e:
+        _err(e)
+    return {"issues": consult.quality(full)}
 
 
 class ReplyIn(BaseModel):

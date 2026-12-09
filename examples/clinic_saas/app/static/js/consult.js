@@ -20,17 +20,34 @@
     } catch (_) { return file; }  // не смогли — отправим как есть, сервер обработает
   }
 
+  // Проверка качества на сервере: подсказать переснять сразу, а не после ответа хирурга.
+  async function check(p) {
+    try {
+      const fd = new FormData(); fd.append("photo", p.blob, "photo.jpg");
+      p.issues = (await api("/api/photo-check", { method: "POST", form: fd })).issues;
+    } catch (_) { p.issues = []; }
+    render();
+  }
+  function addPhoto(blob, angle) {
+    const p = { blob, url: URL.createObjectURL(blob), angle, issues: null };
+    photos.push(p); render(); check(p);
+  }
+
   function render() {
     box.querySelectorAll(".pc-thumb").forEach(el => el.remove());
     photos.forEach((p, i) => {
       const el = document.createElement("div");
       el.className = "pc-thumb";
-      el.innerHTML = `<img alt="">${p.angle ? `<span class="pc-angle">${esc(T["cam_" + p.angle])}</span>` : ""}<button type="button" aria-label="×">×</button>`;
+      el.innerHTML = `<img alt="">${p.angle ? `<span class="pc-angle">${esc(T["cam_" + p.angle])}</span>` : ""}<button type="button" aria-label="×">×</button>
+        ${p.issues && p.issues.length ? `<span class="pc-q bad">⚠ ${esc(p.issues.map(q => T["q_" + q]).join(", "))}</span>` : p.issues ? `<span class="pc-q ok">✓</span>` : ""}`;
       el.querySelector("img").src = p.url;
       el.querySelector("button").onclick = () => { URL.revokeObjectURL(p.url); photos.splice(i, 1); render(); };
       box.insertBefore(el, add);
     });
     add.hidden = photos.length >= MAX;
+    let hint = document.getElementById("pc-qhint");
+    if (!hint) { hint = document.createElement("p"); hint.id = "pc-qhint"; hint.className = "pc-qhint"; box.after(hint); }
+    hint.textContent = photos.some(p => p.issues && p.issues.length) ? T.q_hint : "";
   }
 
   input.onchange = async () => {
@@ -38,9 +55,7 @@
     const files = [...input.files].slice(0, MAX - photos.length);
     input.value = "";
     for (const f of files) {
-      const blob = await shrink(f);
-      photos.push({ blob, url: URL.createObjectURL(blob), angle: "" });
-      render();
+      addPhoto(await shrink(f), "");
     }
   };
 
@@ -50,9 +65,7 @@
     const shot = await GuidedCamera.open({ angle: GuidedCamera.ORDER[photos.length % 4] });
     if (shot === "fallback") return input.click();
     if (!shot) return;
-    const blob = await shrink(shot.blob);
-    photos.push({ blob, url: URL.createObjectURL(blob), angle: shot.angle });
-    render();
+    addPhoto(await shrink(shot.blob), shot.angle);
   };
 
   form.onsubmit = async e => {

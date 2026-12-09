@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+from urllib.parse import quote
 
 from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import RedirectResponse
@@ -88,7 +89,9 @@ def login_page(request: Request, lang: str):
 def cabinet_page(request: Request, lang: str):
     ctx = _ctx(request, lang, "cabinet")
     if not ctx["user"] or ctx["user"]["role"] != "client":
-        return RedirectResponse(f"/{lang}/login", 302)
+        q = request.url.query
+        nxt = "cabinet" + ("?" + q if q and len(q) < 100 else "")
+        return RedirectResponse(f"/{lang}/login?next={quote(nxt, safe='')}", 302)
     return render(request, "cabinet.html", ctx)
 
 

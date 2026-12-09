@@ -11,7 +11,8 @@
       return `<div class="appt">
         <div class="when"><b>${d.getDate()}</b><span>${esc(T.months[d.getMonth()])}, ${a.time}</span></div>
         <div><div style="font-weight:600">${esc(a.service || "")}</div><div class="muted small">${esc(a.doctor)}</div>
-          <span class="badge ${a.status}">${esc(T["status_" + a.status] || a.status)}</span></div>
+          <span class="badge ${a.status}">${esc(T["status_" + a.status] || a.status)}</span>
+          ${a.video_url ? `<a class="video-link" href="${esc(a.video_url)}" target="_blank" rel="noopener">🎥 ${esc(T.video_join)}</a>` : ""}</div>
         <div>${a.upcoming ? `<button class="btn btn-ghost btn-sm" data-cancel="${a.id}">${esc(T.cancel)}</button>` : ""}</div></div>`;
     }).join("");
     box.querySelectorAll("[data-cancel]").forEach(b => b.onclick = async () => {
